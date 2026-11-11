@@ -109,7 +109,7 @@ Proyek ini dikembangkan sebagai bagian dari **Capstone Project Program Studi Sis
 
 ## 📄 Acknowledgement & Referensi
 Sistem informasi ini dikembangkan lebih lanjut (*upgraded baseline*) dari arsitektur dasar proyek monitoring gempa sebelumnya:
-- **Basis Repositori Acuan:** [dkrpl/Monitoring-Gempa](https://github.com/dkrpl/Monitoring-Gempa) (SIPEGA UNP Kediri)
+- **Basis Repositori Acuan:** [dkrpl/Monitoring-Gempa](https://github.com/dkrpl/Monitoring-Gempa) (SIPEGA)
 - **Peningkatan (*Novelty*):** Ekspansi dari sistem monolitik gempa tunggal menjadi arsitektur terpadu *Multi-Hazard Disaster Monitoring* (Gempa MPU-6050, Api, Gas MQ-2, Banjir Kelembapan), integrasi *WiFiManager*, serta implementasi *Multi-Tenant Device Sharing*.
 
 ---

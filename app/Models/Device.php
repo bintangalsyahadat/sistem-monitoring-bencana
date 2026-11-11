@@ -11,99 +11,63 @@ class Device extends Model
 
     protected $fillable = [
         'uuid',
-        'nama_device',
-        'lokasi',
+        'device_name',
+        'location_name',
+        'location_detail',
+        'latitude',
+        'longitude',
+        'owner_id',
         'status',
         'last_seen'
     ];
 
     protected $casts = [
-        'last_seen' => 'datetime'
+        'last_seen' => 'datetime',
+        'latitude' => 'float',
+        'longitude' => 'float',
     ];
 
-    protected $appends = [
-        'event_count',
-        'avg_magnitude',
-        'max_magnitude',
-        'last_event_at'
-    ];
-
-    public function earthquakeEvents()
+    /**
+     * Pemilik utama perangkat (Owner).
+     */
+    public function owner()
     {
-        return $this->hasMany(EarthquakeEvent::class);
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
-    public function logs()
+    /**
+     * Pengguna yang dibagikan akses pemantauan alat ini.
+     */
+    public function sharedUsers()
     {
-        return $this->hasMany(DeviceLog::class);
+        return $this->belongsToMany(User::class, 'device_shares')
+                    ->withPivot('permission', 'created_at');
     }
 
-    // Get latest log
-    public function latestLog()
+    /**
+     * Snapshot telemetri kondisi live terkini dari 4 sensor.
+     */
+    public function telemetryLive()
     {
-        return $this->hasOne(DeviceLog::class)->latest('logged_at');
+        return $this->hasOne(TelemetryLive::class, 'device_id');
     }
 
-    // Get latest earthquake event
-    public function latestEarthquakeEvent()
+    /**
+     * Riwayat insiden bencana yang pernah terdeteksi pada alat ini.
+     */
+    public function incidentLogs()
     {
-        return $this->hasOne(EarthquakeEvent::class)->latest('occurred_at');
+        return $this->hasMany(IncidentLog::class, 'device_id');
     }
 
-    public function getStatusColorAttribute()
+    /**
+     * Scope untuk mengecek apakah user memiliki akses ke device (sebagai owner ATAU shared).
+     */
+    public function scopeAccessibleBy($query, $userId)
     {
-        return [
-            'aktif' => 'success',
-            'nonaktif' => 'danger'
-        ][$this->status] ?? 'secondary';
+        return $query->where('owner_id', $userId)
+                     ->orWhereHas('sharedUsers', function ($q) use ($userId) {
+                         $q->where('users.id', $userId);
+                     });
     }
-
-    // Count events by status
-    public function countEventsByStatus($status)
-    {
-        return $this->earthquakeEvents()->where('status', $status)->count();
-    }
-
-    // Get today's logs count
-    public function getTodayLogsCountAttribute()
-    {
-        return $this->logs()->whereDate('logged_at', today())->count();
-    }
-
-    // Accessor for event count
-    public function getEventCountAttribute()
-    {
-        if (isset($this->attributes['event_count'])) {
-            return $this->attributes['event_count'];
-        }
-        return $this->earthquakeEvents()->count();
-    }
-
-    // Accessor for average magnitude
-    public function getAvgMagnitudeAttribute()
-    {
-        if (isset($this->attributes['avg_magnitude'])) {
-            return round($this->attributes['avg_magnitude'], 2);
-        }
-        return round($this->earthquakeEvents()->avg('magnitude') ?? 0, 2);
-    }
-
-    // Accessor for max magnitude
-    public function getMaxMagnitudeAttribute()
-    {
-        if (isset($this->attributes['max_magnitude'])) {
-            return round($this->attributes['max_magnitude'], 2);
-        }
-        return round($this->earthquakeEvents()->max('magnitude') ?? 0, 2);
-    }
-
-    // Accessor for last event at
-    public function getLastEventAtAttribute()
-    {
-        if (isset($this->attributes['last_event'])) {
-            return $this->attributes['last_event'];
-        }
-        return $this->earthquakeEvents()->latest('occurred_at')->first()->occurred_at ?? null;
-    }
-
 }

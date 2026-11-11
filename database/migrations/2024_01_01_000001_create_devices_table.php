@@ -10,9 +10,13 @@ return new class extends Migration
     {
         Schema::create('devices', function (Blueprint $table) {
             $table->id();
-            $table->string('uuid')->unique();
-            $table->string('nama_device');
-            $table->string('lokasi')->nullable();
+            $table->string('uuid', 64)->unique();
+            $table->string('device_name', 100);
+            $table->string('location_name', 100);
+            $table->string('location_detail', 150)->nullable();
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
+            $table->foreignId('owner_id')->constrained('users')->onDelete('cascade');
             $table->enum('status', ['aktif', 'nonaktif'])->default('aktif');
             $table->dateTime('last_seen')->nullable();
             $table->timestamps();
