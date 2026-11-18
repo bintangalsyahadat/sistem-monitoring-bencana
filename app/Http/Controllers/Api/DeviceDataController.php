@@ -4,446 +4,240 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
-use App\Models\DeviceLog;
-use App\Models\EarthquakeEvent;
-use App\Models\Threshold;
+use App\Models\TelemetryLive;
+use App\Models\IncidentLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 
 class DeviceDataController extends Controller
 {
-
     /**
-     * Receive data from IoT device
+     * Menerima kiriman data telemetri 4 sensor dari ESP8266 SIMBANA Node.
+     * Endpoint: POST /api/v1/devices/{uuid}/data
      */
     public function receiveData(Request $request, $uuid)
     {
-        // Find device by UUID
+        // 1. Cari perangkat berdasarkan UUID
         $device = Device::where('uuid', $uuid)->first();
 
         if (!$device) {
             return response()->json([
                 'success' => false,
-                'message' => 'Device not found.'
+                'message' => 'Device ID / UUID tidak ditemukan dalam sistem.'
             ], 404);
         }
 
-        // Validate incoming data
+        // Jika status perangkat dinonaktifkan oleh owner, tolak data
+        if ($device->status === 'nonaktif') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Perangkat ini sedang dalam status nonaktif.'
+            ], 403);
+        }
+
+        // 2. Validasi payload data JSON dari ESP8266
         $validator = Validator::make($request->all(), [
-            'vibration' => ['required', 'numeric', 'min:0', 'max:1023'],
-            'status' => ['required', 'in:online,offline'],
-            'temperature' => ['nullable', 'numeric'],
-            'humidity' => ['nullable', 'numeric'],
-            'battery' => ['nullable', 'numeric', 'min:0, max:100'],
-            'timestamp' => ['nullable', 'date']
+            'vibration' => ['required', 'numeric', 'min:0'],
+            'api'       => ['required', 'in:0,1'],
+            'gas_ppm'   => ['required', 'numeric', 'min:0'],
+            'flood'     => ['required', 'in:0,1'],
+            'emergency' => ['nullable', 'in:0,1'],
+            'rssi'      => ['nullable', 'numeric'],
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation failed.',
-                'errors' => $validator->errors()
+                'message' => 'Format data sensor tidak valid.',
+                'errors'  => $validator->errors()
             ], 422);
         }
 
-        // Convert vibration to magnitude (0-10 scale)
-        $vibration = $request->input('vibration');
-        $magnitude = $this->convertToMagnitude($vibration);
+        $vibration = (float) $request->input('vibration');
+        $apiDetected = (bool) $request->input('api');
+        $gasPpm = (int) $request->input('gas_ppm');
+        $floodDetected = (bool) $request->input('flood');
+        $emergency = (bool) $request->input('emergency', 0);
+        $wifiRssi = $request->input('rssi');
 
-        // Create device log
-        $log = DeviceLog::create([
-            'device_id' => $device->id,
-            'status' => $request->input('status'),
-            'magnitude' => $magnitude,
-            'logged_at' => $request->input('timestamp') ?? now(),
-        ]);
+        // 3. Evaluasi Ambang Batas (Thresholding Rules)
+        // a. Gempa (MPU-6050 Accelerometer): SAFE (< 0.25g), WARNING (0.25 - 0.70g), DANGER (>= 0.70g)
+        if ($vibration >= 0.70) {
+            $gempaStatus = 'DANGER';
+        } elseif ($vibration >= 0.25) {
+            $gempaStatus = 'WARNING';
+        } else {
+            $gempaStatus = 'SAFE';
+        }
 
-        // Update device last_seen
+        // b. Gas / Asap (MQ-2): SAFE (< 300 ppm), WARNING (300 - 600 ppm), DANGER (>= 600 ppm)
+        if ($gasPpm >= 600) {
+            $gasStatus = 'DANGER';
+        } elseif ($gasPpm >= 300) {
+            $gasStatus = 'WARNING';
+        } else {
+            $gasStatus = 'SAFE';
+        }
+
+        // c. Status Global: DANGER jika ada api, gempa tinggi, gas pekat, banjir, atau tombol darurat ditekan
+        $isGlobalDanger = (
+            $gempaStatus === 'DANGER' ||
+            $apiDetected ||
+            $gasStatus === 'DANGER' ||
+            $floodDetected ||
+            $emergency
+        );
+        $globalStatus = $isGlobalDanger ? 'DANGER' : 'NORMAL';
+
+        // 4. Update / Upsert Snapshot Realtime ke Tabel telemetry_live
+        $telemetry = TelemetryLive::updateOrCreate(
+            ['device_id' => $device->id],
+            [
+                'gempa_g_force'  => $vibration,
+                'gempa_status'   => $gempaStatus,
+                'api_detected'   => $apiDetected,
+                'gas_ppm'        => $gasPpm,
+                'gas_status'     => $gasStatus,
+                'flood_detected' => $floodDetected,
+                'global_status'  => $globalStatus,
+                'wifi_rssi'      => $wifiRssi,
+                'updated_at'     => now(),
+            ]
+        );
+
+        // Update waktu terakhir perangkat terlihat (heartbeat)
         $device->update([
             'last_seen' => now(),
-            'status' => 'aktif'
+            'status'    => 'aktif'
         ]);
 
-        // Check if earthquake event should be created (magnitude >= 3.0)
-        $earthquakeEvent = null;
-        $alertType = null;
-
-        if ($magnitude >= 3.0) {
-            $earthquakeEvent = $this->createEarthquakeEvent($device, $magnitude);
-            $alertType = $this->triggerAlerts($device, $magnitude, $earthquakeEvent);
-        }
-
-        // Log the data reception
-        Log::info('IoT Data Received', [
-            'device' => $device->nama_device,
-            'vibration' => $vibration,
-            'magnitude' => $magnitude,
-            'event_created' => $earthquakeEvent ? 'yes' : 'no',
-            'alert_triggered' => $alertType ?: 'none'
+        // 5. Pencatatan Otomatis ke incident_logs jika Terjadi Bencana
+        $this->recordIncidentsIfNeeded($device, [
+            'vibration'      => $vibration,
+            'gempa_status'   => $gempaStatus,
+            'api_detected'   => $apiDetected,
+            'gas_ppm'        => $gasPpm,
+            'gas_status'     => $gasStatus,
+            'flood_detected' => $floodDetected,
+            'emergency'      => $emergency,
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Data received successfully.',
-            'data' => [
-                'device_id' => $device->id,
-                'device_name' => $device->nama_device,
-                'vibration' => $vibration,
-                'magnitude' => $magnitude,
-                'magnitude_level' => $this->getMagnitudeLevel($magnitude),
-                'log_id' => $log->id,
-                'earthquake_event' => $earthquakeEvent ? [
-                    'id' => $earthquakeEvent->id,
-                    'magnitude' => $earthquakeEvent->magnitude,
-                    'status' => $earthquakeEvent->status,
-                    'alert' => true,
-                    'alert_type' => $alertType
-                ] : null,
-                'device_updated' => true,
-                'threshold_exceeded' => $magnitude >= 3.0
+            'message' => 'Data telemetri SIMBANA berhasil diterima.',
+            'global_status' => $globalStatus,
+            'device_id'     => $device->uuid,
+            'telemetry'     => [
+                'gempa' => ['value' => $vibration, 'status' => $gempaStatus],
+                'api'   => ['detected' => $apiDetected],
+                'gas'   => ['ppm' => $gasPpm, 'status' => $gasStatus],
+                'banjir'=> ['detected' => $floodDetected],
             ]
-        ]);
+        ], 200);
     }
 
     /**
-     * Convert vibration reading to magnitude
+     * Endpoint Polling AJAX untuk Browser/Dashboard (Dibaca setiap 1 detik).
+     * Endpoint: GET /api/v1/devices/{uuid}/telemetry
      */
-    private function convertToMagnitude($vibration)
-    {
-        // SW-420 vibration sensor typically gives 0-1023
-        // Convert to 0-10 magnitude scale
-
-        if ($vibration < 50) return 0; // No vibration
-        if ($vibration < 200) return $vibration / 200 * 2; // 0-2 magnitude
-        if ($vibration < 500) return 2 + ($vibration - 200) / 300 * 3; // 2-5 magnitude
-        return 5 + ($vibration - 500) / 523 * 5; // 5-10 magnitude
-    }
-
-    /**
-     * Create earthquake event if magnitude >= 3.0
-     */
-    private function createEarthquakeEvent($device, $magnitude)
-    {
-        // Determine status based on thresholds
-        $thresholds = Threshold::orderBy('min_value', 'desc')->get();
-        $status = 'normal';
-
-        foreach ($thresholds as $threshold) {
-            if ($magnitude >= $threshold->min_value) {
-                $status = $threshold->description;
-                break;
-            }
-        }
-
-        // Create earthquake event
-        return EarthquakeEvent::create([
-            'device_id' => $device->id,
-            'magnitude' => $magnitude,
-            'status' => $status,
-            'occurred_at' => now(),
-            'latitude' => $device->latitude ?? null,
-            'longitude' => $device->longitude ?? null,
-            'description' => 'Automatically detected by SW-420 sensor. Vibration converted to magnitude: ' . number_format($magnitude, 1)
-        ]);
-    }
-
-    /**
-     * Trigger alerts for significant earthquakes
-     */
-    private function triggerAlerts($device, $magnitude, $earthquakeEvent)
-    {
-        $alertType = null;
-
-        if ($magnitude >= 5.0) {
-            // Danger level - Major alert
-            $alertType = 'danger';
-            $this->sendEmergencyAlert($device, $magnitude, $earthquakeEvent);
-        } elseif ($magnitude >= 3.0) {
-            // Warning level - Normal alert
-            $alertType = 'warning';
-            $this->sendWarningAlert($device, $magnitude, $earthquakeEvent);
-        }
-
-        return $alertType;
-    }
-
-    /**
-     * Send emergency alert for magnitude >= 5.0
-     */
-    private function sendEmergencyAlert($device, $magnitude, $earthquakeEvent)
-    {
-        // In a real implementation, this would send:
-        // 1. Email alerts to all admins
-        // 2. SMS notifications
-        // 3. Push notifications
-        // 4. Sound alarms on dashboard
-
-        Log::emergency('EMERGENCY EARTHQUAKE ALERT', [
-            'device' => $device->nama_device,
-            'location' => $device->lokasi,
-            'magnitude' => $magnitude,
-            'event_id' => $earthquakeEvent->id,
-            'timestamp' => now()
-        ]);
-
-        // You would implement actual notification sending here
-        // Example: Mail::to($admins)->send(new EarthquakeAlert($earthquakeEvent));
-    }
-
-    /**
-     * Send warning alert for magnitude >= 3.0
-     */
-    private function sendWarningAlert($device, $magnitude, $earthquakeEvent)
-    {
-        // Send warning notifications
-
-        Log::warning('EARTHQUAKE WARNING ALERT', [
-            'device' => $device->nama_device,
-            'location' => $device->lokasi,
-            'magnitude' => $magnitude,
-            'event_id' => $earthquakeEvent->id,
-            'timestamp' => now()
-        ]);
-    }
-
-    /**
-     * Get magnitude level description
-     */
-    private function getMagnitudeLevel($magnitude)
-    {
-        if ($magnitude >= 7.0) return 'major';
-        if ($magnitude >= 5.0) return 'strong';
-        if ($magnitude >= 3.0) return 'moderate';
-        if ($magnitude >= 2.0) return 'light';
-        return 'minor';
-    }
-
-    /**
-     * Get device information
-     */
-    public function getDeviceInfo($uuid)
+    public function getTelemetryLive($uuid)
     {
         $device = Device::where('uuid', $uuid)->first();
 
         if (!$device) {
             return response()->json([
                 'success' => false,
-                'message' => 'Device not found.'
+                'message' => 'Perangkat tidak ditemukan.'
             ], 404);
         }
 
-        // Get recent earthquake events
-        $recentEvents = EarthquakeEvent::where('device_id', $device->id)
-            ->where('magnitude', '>=', 3.0)
-            ->orderBy('occurred_at', 'desc')
-            ->limit(5)
-            ->get();
+        $live = $device->telemetryLive;
+
+        // Cek apakah node dianggap offline (tidak ada data masuk > 15 detik)
+        $isOnline = false;
+        if ($device->last_seen && $device->last_seen->diffInSeconds(now()) <= 15) {
+            $isOnline = true;
+        }
 
         return response()->json([
-            'success' => true,
-            'device' => [
-                'id' => $device->id,
-                'name' => $device->nama_device,
-                'location' => $device->lokasi,
-                'status' => $device->status,
-                'last_seen' => $device->last_seen,
-                'created_at' => $device->created_at,
-                'total_logs' => $device->logs()->count(),
-                'total_events' => $device->earthquakeEvents()->count(),
-                'warning_events' => $device->earthquakeEvents()->where('status', 'warning')->count(),
-                'danger_events' => $device->earthquakeEvents()->where('status', 'danger')->count(),
-                'recent_significant_events' => $recentEvents->map(function($event) {
-                    return [
-                        'magnitude' => $event->magnitude,
-                        'status' => $event->status,
-                        'occurred_at' => $event->occurred_at
-                    ];
-                }),
-                'api_endpoint' => url("/api/v1/devices/{$device->uuid}/data")
-            ]
+            'success'       => true,
+            'device_uuid'   => $device->uuid,
+            'device_name'   => $device->device_name,
+            'location'      => $device->location_name . ($device->location_detail ? ' - ' . $device->location_detail : ''),
+            'is_online'     => $isOnline,
+            'last_seen'     => $device->last_seen ? $device->last_seen->diffForHumans() : 'Belum pernah',
+            'last_seen_raw' => $device->last_seen,
+            'telemetry'     => $live ? [
+                'gempa_g_force'  => (float) $live->gempa_g_force,
+                'gempa_status'   => $live->gempa_status,
+                'api_detected'   => (bool) $live->api_detected,
+                'gas_ppm'        => (int) $live->gas_ppm,
+                'gas_status'     => $live->gas_status,
+                'flood_detected' => (bool) $live->flood_detected,
+                'global_status'  => $live->global_status,
+                'wifi_rssi'      => $live->wifi_rssi,
+                'updated_at'     => $live->updated_at ? $live->updated_at->diffForHumans() : null,
+            ] : null,
         ]);
     }
 
     /**
-     * Get recent significant logs (magnitude >= 3.0)
+     * Helper: Otomatis mencatat riwayat insiden bencana ke tabel incident_logs
+     * jika ada sensor yang mencapai batas BAHAYA (DANGER/WARNING).
      */
-    public function getSignificantLogs($uuid, Request $request)
+    private function recordIncidentsIfNeeded(Device $device, array $data)
     {
-        $device = Device::where('uuid', $uuid)->first();
-
-        if (!$device) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Device not found.'
-            ], 404);
+        // 1. Gempa
+        if ($data['gempa_status'] === 'DANGER' || $data['gempa_status'] === 'WARNING') {
+            IncidentLog::create([
+                'device_id'      => $device->id,
+                'disaster_type'  => 'GEMPA',
+                'trigger_value'  => $data['vibration'] . ' g',
+                'severity_level' => $data['gempa_status'],
+                'description'    => "Getaran gempa terdeteksi sebesar {$data['vibration']} g di {$device->location_name}",
+                'is_resolved'    => false,
+                'recorded_at'    => now(),
+            ]);
         }
 
-        $limit = min($request->input('limit', 50), 100);
-
-        $logs = DeviceLog::where('device_id', $device->id)
-            ->where('magnitude', '>=', 3.0)
-            ->orderBy('logged_at', 'desc')
-            ->limit($limit)
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'device' => [
-                'id' => $device->id,
-                'name' => $device->nama_device
-            ],
-            'significant_logs' => $logs->map(function ($log) {
-                return [
-                    'id' => $log->id,
-                    'status' => $log->status,
-                    'magnitude' => $log->magnitude,
-                    'magnitude_level' => $this->getMagnitudeLevel($log->magnitude),
-                    'logged_at' => $log->logged_at->toISOString(),
-                    'time_ago' => $log->logged_at->diffForHumans()
-                ];
-            }),
-            'count' => $logs->count(),
-            'threshold' => 3.0
-        ]);
-    }
-
-    /**
-     * Test earthquake detection
-     */
-    public function testDetection(Request $request, $uuid)
-    {
-        $device = Device::where('uuid', $uuid)->first();
-
-        if (!$device) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Device not found.'
-            ], 404);
+        // 2. Api / Kebakaran
+        if ($data['api_detected']) {
+            IncidentLog::create([
+                'device_id'      => $device->id,
+                'disaster_type'  => 'API',
+                'trigger_value'  => 'Api Terdeteksi (Infrared)',
+                'severity_level' => 'DANGER',
+                'description'    => "Sensor api mendeteksi nyala api/kebakaran di {$device->location_name}",
+                'is_resolved'    => false,
+                'recorded_at'    => now(),
+            ]);
         }
 
-        $validator = Validator::make($request->all(), [
-            'test_magnitude' => ['required', 'numeric', 'min:0', 'max:10']
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed.',
-                'errors' => $validator->errors()
-            ], 422);
+        // 3. Kebocoran Gas / Asap Pekat
+        if ($data['gas_status'] === 'DANGER' || $data['gas_status'] === 'WARNING') {
+            IncidentLog::create([
+                'device_id'      => $device->id,
+                'disaster_type'  => 'GAS',
+                'trigger_value'  => $data['gas_ppm'] . ' PPM',
+                'severity_level' => $data['gas_status'],
+                'description'    => "Konsentrasi gas/asap terdeteksi tinggi sebesar {$data['gas_ppm']} PPM di {$device->location_name}",
+                'is_resolved'    => false,
+                'recorded_at'    => now(),
+            ]);
         }
 
-        $testMagnitude = $request->input('test_magnitude');
-
-        // Convert magnitude to vibration for testing
-        $vibration = $this->magnitudeToVibration($testMagnitude);
-
-        // Create test log
-        $log = DeviceLog::create([
-            'device_id' => $device->id,
-            'status' => 'online',
-            'magnitude' => $testMagnitude,
-            'logged_at' => now(),
-        ]);
-
-        $response = [
-            'success' => true,
-            'message' => 'Test detection completed.',
-            'test_data' => [
-                'requested_magnitude' => $testMagnitude,
-                'simulated_vibration' => $vibration,
-                'log_created' => true,
-                'log_id' => $log->id
-            ]
-        ];
-
-        // Check if earthquake event would be created
-        if ($testMagnitude >= 3.0) {
-            $thresholds = Threshold::orderBy('min_value', 'desc')->get();
-            $status = 'normal';
-
-            foreach ($thresholds as $threshold) {
-                if ($testMagnitude >= $threshold->min_value) {
-                    $status = $threshold->description;
-                    break;
-                }
-            }
-
-            $response['earthquake_detection'] = [
-                'detected' => true,
-                'magnitude' => $testMagnitude,
-                'status' => $status,
-                'alert_level' => $status === 'danger' ? 'high' : ($status === 'warning' ? 'medium' : 'low'),
-                'message' => 'Earthquake would be detected and alerts would be triggered'
-            ];
-        } else {
-            $response['earthquake_detection'] = [
-                'detected' => false,
-                'message' => 'Magnitude below detection threshold (3.0)'
-            ];
+        // 4. Banjir / Genangan Air
+        if ($data['flood_detected']) {
+            IncidentLog::create([
+                'device_id'      => $device->id,
+                'disaster_type'  => 'BANJIR',
+                'trigger_value'  => 'Air Terdeteksi (Konduktivitas)',
+                'severity_level' => 'DANGER',
+                'description'    => "Sensor air mendeteksi luapan genangan/banjir di {$device->location_name}",
+                'is_resolved'    => false,
+                'recorded_at'    => now(),
+            ]);
         }
-
-        return response()->json($response);
-    }
-
-    /**
-     * Convert magnitude to vibration (reverse conversion)
-     */
-    private function magnitudeToVibration($magnitude)
-    {
-        if ($magnitude <= 0) return 0;
-        if ($magnitude <= 2) return $magnitude / 2 * 200;
-        if ($magnitude <= 5) return 200 + ($magnitude - 2) / 3 * 300;
-        return 500 + ($magnitude - 5) / 5 * 523;
-    }
-
-    /**
-     * Get detection statistics
-     */
-    public function detectionStatistics($uuid)
-    {
-        $device = Device::where('uuid', $uuid)->first();
-
-        if (!$device) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Device not found.'
-            ], 404);
-        }
-
-        $today = today();
-        $yesterday = today()->subDay();
-
-        $stats = [
-            'total_detections' => EarthquakeEvent::where('device_id', $device->id)->count(),
-            'today_detections' => EarthquakeEvent::where('device_id', $device->id)
-                ->whereDate('occurred_at', $today)
-                ->count(),
-            'yesterday_detections' => EarthquakeEvent::where('device_id', $device->id)
-                ->whereDate('occurred_at', $yesterday)
-                ->count(),
-            'warning_detections' => EarthquakeEvent::where('device_id', $device->id)
-                ->where('status', 'warning')
-                ->count(),
-            'danger_detections' => EarthquakeEvent::where('device_id', $device->id)
-                ->where('status', 'danger')
-                ->count(),
-            'max_magnitude' => EarthquakeEvent::where('device_id', $device->id)->max('magnitude') ?? 0,
-            'avg_magnitude' => EarthquakeEvent::where('device_id', $device->id)->avg('magnitude') ?? 0,
-            'detection_threshold' => 3.0,
-            'last_detection' => EarthquakeEvent::where('device_id', $device->id)
-                ->latest('occurred_at')
-                ->first()
-        ];
-
-        return response()->json([
-            'success' => true,
-            'device' => [
-                'id' => $device->id,
-                'name' => $device->nama_device
-            ],
-            'detection_statistics' => $stats
-        ]);
     }
 }

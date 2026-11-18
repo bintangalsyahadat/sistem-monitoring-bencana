@@ -106,11 +106,12 @@
                                 <tr>
                                     <th style="width: 20%">Nama Device</th>
                                     <th style="width: 15%">Device UUID</th>
-                                    <th style="width: 20%">Lokasi</th>
-                                    <th style="width: 12%">Status Node</th>
-                                    <th style="width: 13%">Kondisi Terkini</th>
-                                    <th style="width: 10%">Role Akses</th>
-                                    <th style="width: 10%">Aksi</th>
+                                    <th style="width: 18%">Lokasi</th>
+                                    <th style="width: 10%">Koneksi</th>
+                                    <th style="width: 10%">Izin Node</th>
+                                    <th style="width: 13%">Kondisi Sensor</th>
+                                    <th style="width: 7%">Role</th>
+                                    <th style="width: 7%">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -137,9 +138,15 @@
                                             <small class="text-muted">{{ $device->location_detail }}</small>
                                         @endif
                                     </td>
+                                    <td class="align-middle text-center">
+                                        @if($device->is_online)
+                                            <span class="badge badge-success px-2 py-1"><i class="fas fa-circle mr-1" style="font-size: 0.5rem;"></i>ONLINE</span>
+                                        @else
+                                            <span class="badge badge-secondary px-2 py-1">OFFLINE</span>
+                                        @endif
+                                    </td>
                                     <td class="align-middle">
-                                        <span class="badge badge-{{ $device->status === 'aktif' ? 'success' : 'secondary' }} px-2 py-1">
-                                            <i class="fas fa-circle mr-1" style="font-size: 0.5rem;"></i>
+                                        <span class="badge badge-{{ $device->status === 'aktif' ? 'light text-success border-success' : 'light text-muted border-secondary' }} px-2 py-1">
                                             {{ ucfirst($device->status) }}
                                         </span>
                                     </td>

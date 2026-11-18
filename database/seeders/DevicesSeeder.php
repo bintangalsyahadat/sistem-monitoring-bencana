@@ -24,16 +24,16 @@ class DevicesSeeder extends Seeder
                 'latitude' => -7.8105,
                 'longitude' => 112.0165,
                 'status' => 'aktif',
-                'last_seen' => now(),
+                'last_seen' => null, // Belum pernah kirim telemetri (OFFLINE)
                 'live' => [
-                    'gempa_g_force' => 0.05,
+                    'gempa_g_force' => 0.00,
                     'gempa_status' => 'SAFE',
                     'api_detected' => false,
-                    'gas_ppm' => 110,
+                    'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
                     'global_status' => 'NORMAL',
-                    'wifi_rssi' => -65,
+                    'wifi_rssi' => null,
                 ]
             ],
             [
@@ -44,16 +44,16 @@ class DevicesSeeder extends Seeder
                 'latitude' => -7.8150,
                 'longitude' => 112.0200,
                 'status' => 'aktif',
-                'last_seen' => now()->subMinutes(10),
+                'last_seen' => null, // Belum pernah kirim telemetri (OFFLINE)
                 'live' => [
-                    'gempa_g_force' => 0.08,
+                    'gempa_g_force' => 0.00,
                     'gempa_status' => 'SAFE',
                     'api_detected' => false,
-                    'gas_ppm' => 140,
+                    'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
                     'global_status' => 'NORMAL',
-                    'wifi_rssi' => -72,
+                    'wifi_rssi' => null,
                 ]
             ],
             [
@@ -64,16 +64,16 @@ class DevicesSeeder extends Seeder
                 'latitude' => -7.8080,
                 'longitude' => 112.0120,
                 'status' => 'aktif',
-                'last_seen' => now()->subMinutes(25),
+                'last_seen' => null, // Belum pernah kirim telemetri (OFFLINE)
                 'live' => [
-                    'gempa_g_force' => 0.02,
+                    'gempa_g_force' => 0.00,
                     'gempa_status' => 'SAFE',
                     'api_detected' => false,
-                    'gas_ppm' => 95,
+                    'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
                     'global_status' => 'NORMAL',
-                    'wifi_rssi' => -58,
+                    'wifi_rssi' => null,
                 ]
             ],
             [
@@ -84,7 +84,7 @@ class DevicesSeeder extends Seeder
                 'latitude' => -7.8200,
                 'longitude' => 112.0250,
                 'status' => 'nonaktif',
-                'last_seen' => null,
+                'last_seen' => null, // Belum pernah kirim telemetri (OFFLINE)
                 'live' => [
                     'gempa_g_force' => 0.00,
                     'gempa_status' => 'SAFE',

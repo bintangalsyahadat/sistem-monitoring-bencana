@@ -106,19 +106,26 @@
 
     <!-- Node Aktif Online -->
     <div class="col-xl-3 col-md-6 mb-4">
+        @php
+            $onlineCount = \App\Models\Device::where('last_seen', '>=', now()->subSeconds(15))->count();
+        @endphp
         <div class="card border-left-success shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                            Node Aktif (Online)
+                            Node Online (Live Telemetri)
                         </div>
                         <div class="h5 mb-0 font-weight-bold text-gray-800">
-                            {{ \App\Models\Device::where('status', 'aktif')->count() }}
+                            {{ $onlineCount }}
                         </div>
                         <div class="mt-2">
                             <span class="text-xs text-muted">
-                                <i class="fas fa-circle text-success mr-1" style="font-size: 0.5rem;"></i>Siap Telemetri
+                                @if($onlineCount > 0)
+                                    <i class="fas fa-circle text-success mr-1" style="font-size: 0.5rem;"></i>{{ $onlineCount }} node terhubung
+                                @else
+                                    <i class="fas fa-circle text-secondary mr-1" style="font-size: 0.5rem;"></i>Semua node offline
+                                @endif
                             </span>
                         </div>
                     </div>
@@ -219,6 +226,7 @@
                             <thead class="thead-light">
                                 <tr>
                                     <th>Nama Node & Lokasi</th>
+                                    <th class="text-center">Koneksi</th>
                                     <th class="text-center">Gempa (MPU6050)</th>
                                     <th class="text-center">Api (Flame)</th>
                                     <th class="text-center">Gas/Asap (MQ-2)</th>
@@ -230,6 +238,7 @@
                                 @foreach($devices as $dev)
                                     @php
                                         $live = $dev->telemetryLive;
+                                        $isOnline = $dev->is_online;
                                     @endphp
                                     <tr>
                                         <td>
@@ -238,6 +247,13 @@
                                             <div>
                                                 <code style="font-size: 0.75rem;">{{ $dev->uuid }}</code>
                                             </div>
+                                        </td>
+                                        <td class="text-center">
+                                            @if($isOnline)
+                                                <span class="badge badge-success px-2 py-1"><i class="fas fa-circle mr-1" style="font-size: 0.5rem;"></i>ONLINE</span>
+                                            @else
+                                                <span class="badge badge-secondary px-2 py-1">OFFLINE</span>
+                                            @endif
                                         </td>
                                         <!-- Gempa -->
                                         <td class="text-center">

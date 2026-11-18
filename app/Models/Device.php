@@ -28,6 +28,14 @@ class Device extends Model
     ];
 
     /**
+     * Cek apakah perangkat sedang aktif online (mengirim data dalam 15 detik terakhir).
+     */
+    public function getIsOnlineAttribute(): bool
+    {
+        return $this->last_seen && $this->last_seen->diffInSeconds(now()) <= 15;
+    }
+
+    /**
      * Pemilik utama perangkat (Owner).
      */
     public function owner()
