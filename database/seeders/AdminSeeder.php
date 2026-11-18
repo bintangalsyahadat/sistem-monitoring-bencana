@@ -13,44 +13,46 @@ class AdminSeeder extends Seeder
 
     public function run(): void
     {
-        $admin = User::create([
-            'name' => 'Admin',
-            'email' => 'admin@eqmonitor.com',
-            'password' => Hash::make('password123'),
-            'role' => 'admin',
-            'phone' => '+62123456789',
-            'address' => 'Jl. Sudirman No. 123',
-            'city' => 'Jakarta',
-            'country' => 'Indonesia',
-            'timezone' => 'Asia/Jakarta',
-            'email_notifications' => true,
-            'sms_notifications' => false,
-            'push_notifications' => true,
-            'language' => 'en',
-            'bio' => 'System Administrator',
-            'email_verified_at' => now()
-        ]);
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@eqmonitor.com'],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
+                'phone' => '+62123456789',
+                'address' => 'Jl. Sudirman No. 123',
+                'city' => 'Jakarta',
+                'country' => 'Indonesia',
+                'timezone' => 'Asia/Jakarta',
+                'email_notifications' => true,
+                'sms_notifications' => false,
+                'push_notifications' => true,
+                'language' => 'en',
+                'bio' => 'System Administrator',
+                'email_verified_at' => now()
+            ]
+        );
 
-        $user = User::create([
-            'name' => 'Test User',
-            'email' => 'user@eqmonitor.com',
-            'password' => Hash::make('password123'),
-            'role' => 'user',
-            'phone' => '+628987654321',
-            'address' => 'Jl. Thamrin No. 456',
-            'city' => 'Jakarta',
-            'country' => 'Indonesia',
-            'timezone' => 'Asia/Jakarta',
-            'email_notifications' => true,
-            'sms_notifications' => false,
-            'push_notifications' => true,
-            'language' => 'id',
-            'bio' => 'Regular user for testing',
-            'email_verified_at' => now()
-        ]);
+        $user = User::updateOrCreate(
+            ['email' => 'user@eqmonitor.com'],
+            [
+                'name' => 'Test User',
+                'password' => Hash::make('password123'),
+                'role' => 'user',
+                'phone' => '+628987654321',
+                'address' => 'Jl. Thamrin No. 456',
+                'city' => 'Jakarta',
+                'country' => 'Indonesia',
+                'timezone' => 'Asia/Jakarta',
+                'email_notifications' => true,
+                'sms_notifications' => false,
+                'push_notifications' => true,
+                'language' => 'id',
+                'bio' => 'Regular user for testing',
+                'email_verified_at' => now()
+            ]
+        );
 
-        // Log the creation
-        $this->logActivity('user_created', 'Admin user created', $admin);
-        $this->logActivity('user_created', 'Test user created', $user);
+        $this->command->info('Admin and Test user seeded successfully!');
     }
 }

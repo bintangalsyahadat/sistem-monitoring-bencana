@@ -11,10 +11,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             DevicesSeeder::class,
-            DeviceLogsSeeder::class,
-            EarthquakeEventsSeeder::class,
-            ThresholdsSeeder::class,
-            // SettingsSeeder::class,
         ]);
     }
 }

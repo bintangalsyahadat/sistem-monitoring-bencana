@@ -1,283 +1,190 @@
 @extends('layouts.app')
 
-@section('title', 'Add Device - EQMonitor')
-@section('page-title', 'Add New Device')
+@section('title', 'Tambah / Klaim Perangkat - SIMBANA')
+@section('page-title', 'Registrasi Perangkat SIMBANA')
 
 @section('action-button')
     <a href="{{ route('devices.index') }}" class="btn btn-secondary">
-        <i class="fas fa-arrow-left mr-2"></i>Back to Devices
+        <i class="fas fa-arrow-left mr-2"></i>Kembali ke Daftar Perangkat
     </a>
 @endsection
 
 @section('content')
 <div class="row">
-    <div class="col-12">
+    <div class="col-12 col-lg-8">
         <div class="card shadow mb-4">
             <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Device Information</h6>
+                <h6 class="m-0 font-weight-bold text-primary">Informasi Perangkat IoT</h6>
             </div>
             <div class="card-body">
                 <form action="{{ route('devices.store') }}" method="POST" id="deviceForm">
                     @csrf
 
+                    <div class="mb-3">
+                        <label for="uuid" class="form-label font-weight-bold text-dark">
+                            <i class="fas fa-barcode mr-1 text-primary"></i>Device ID / UUID Fisik <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control font-monospace @error('uuid') is-invalid @enderror"
+                               id="uuid"
+                               name="uuid"
+                               value="{{ old('uuid') }}"
+                               placeholder="Contoh: SIMBANA-NODE-001"
+                               required>
+                        @error('uuid')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        <small class="form-text text-muted">
+                            Masukkan kode ID unik yang tertera pada stiker fisik ESP8266 atau yang dikonfigurasi pada firmware node Anda.
+                        </small>
+                    </div>
+
                     <div class="row">
-                        <div class="col-md-8">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label for="nama_device" class="form-label required">
-                                        <i class="fas fa-microchip mr-2"></i>Device Name
-                                    </label>
-                                    <input type="text"
-                                           class="form-control @error('nama_device') is-invalid @enderror"
-                                           id="nama_device"
-                                           name="nama_device"
-                                           value="{{ old('nama_device') }}"
-                                           placeholder="e.g., SW-420 Sensor #001"
-                                           required>
-                                    @error('nama_device')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                    <small class="form-text text-muted">
-                                        Give your device a descriptive name
-                                    </small>
-                                </div>
-
-                                <div class="col-md-6 mb-3">
-                                    <label for="lokasi" class="form-label required">
-                                        <i class="fas fa-map-marker-alt mr-2"></i>Location
-                                    </label>
-                                    <input type="text"
-                                           class="form-control @error('lokasi') is-invalid @enderror"
-                                           id="lokasi"
-                                           name="lokasi"
-                                           value="{{ old('lokasi') }}"
-                                           placeholder="e.g., Building A, 3rd Floor"
-                                           required>
-                                    @error('lokasi')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                    <small class="form-text text-muted">
-                                        Physical location of the device
-                                    </small>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-md-6 mb-4">
-                                    <label for="status" class="form-label required">
-                                        <i class="fas fa-power-off mr-2"></i>Status
-                                    </label>
-                                    <select class="form-control @error('status') is-invalid @enderror"
-                                            id="status"
-                                            name="status"
-                                            required>
-                                        <option value="">Select Status</option>
-                                        <option value="aktif" {{ old('status') == 'aktif' ? 'selected' : '' }}>Active</option>
-                                        <option value="nonaktif" {{ old('status') == 'nonaktif' ? 'selected' : '' }}>Inactive</option>
-                                    </select>
-                                    @error('status')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                    <small class="form-text text-muted">
-                                        Set device activation status
-                                    </small>
-                                </div>
-
-                                <div class="col-md-6 mb-4">
-                                    <label class="form-label">
-                                        <i class="fas fa-fingerprint mr-2"></i>Device UUID
-                                    </label>
-                                    <div class="input-group">
-                                        <input type="text"
-                                               class="form-control bg-light"
-                                               value="Will be generated automatically"
-                                               readonly>
-                                        <div class="input-group-append">
-                                            <button type="button" class="btn btn-outline-secondary" onclick="generateUuid()">
-                                                <i class="fas fa-sync-alt"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <small class="form-text text-muted">
-                                        Unique identifier for the device
-                                    </small>
-                                </div>
-                            </div>
-
-                            <div class="row">
-                                <div class="col-12">
-                                    <div class="form-group">
-                                        <label for="notes" class="form-label">
-                                            <i class="fas fa-sticky-note mr-2"></i>Additional Notes
-                                        </label>
-                                        <textarea class="form-control"
-                                                  id="notes"
-                                                  name="notes"
-                                                  rows="3"
-                                                  placeholder="Any additional information about this device...">{{ old('notes') }}</textarea>
-                                        <small class="form-text text-muted">
-                                            Optional: Installation date, maintenance notes, etc.
-                                        </small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="row mt-4">
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-save mr-2"></i>Create Device
-                                    </button>
-                                    <button type="button" class="btn btn-outline-primary" onclick="previewDevice()">
-                                        <i class="fas fa-eye mr-2"></i>Preview
-                                    </button>
-                                    <a href="{{ route('devices.index') }}" class="btn btn-secondary">
-                                        Cancel
-                                    </a>
-                                </div>
-                            </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="device_name" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-microchip mr-1 text-primary"></i>Nama Perangkat <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('device_name') is-invalid @enderror"
+                                   id="device_name"
+                                   name="device_name"
+                                   value="{{ old('device_name') }}"
+                                   placeholder="Contoh: Node Gedung A"
+                                   required>
+                            @error('device_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
-                        <div class="col-md-4">
-                            <div class="card border-left-primary h-100">
-                                <div class="card-body">
-                                    <h5 class="card-title text-primary">
-                                        <i class="fas fa-info-circle mr-2"></i>Device Information
-                                    </h5>
-                                    <p class="card-text">
-                                        <strong>SW-420 Vibration Sensor</strong><br>
-                                        Add a new earthquake monitoring device to your network.
-                                    </p>
-                                    <hr>
-                                    <h6>Requirements:</h6>
-                                    <ul class="small">
-                                        <li>Device must be properly installed</li>
-                                        <li>Network connectivity available</li>
-                                        <li>Power supply secured</li>
-                                        <li>Calibration completed</li>
-                                    </ul>
-                                    <h6>Best Practices:</h6>
-                                    <ul class="small">
-                                        <li>Choose descriptive names</li>
-                                        <li>Specify exact location</li>
-                                        <li>Test connection after setup</li>
-                                        <li>Document installation details</li>
-                                    </ul>
-                                </div>
-                            </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-power-off mr-1 text-primary"></i>Status Awal <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-control @error('status') is-invalid @enderror"
+                                    id="status"
+                                    name="status"
+                                    required>
+                                <option value="aktif" {{ old('status', 'aktif') == 'aktif' ? 'selected' : '' }}>Aktif (Siap Menerima Data)</option>
+                                <option value="nonaktif" {{ old('status') == 'nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                            </select>
+                            @error('status')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="location_name" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-building mr-1 text-primary"></i>Nama Lokasi / Gedung <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('location_name') is-invalid @enderror"
+                                   id="location_name"
+                                   name="location_name"
+                                   value="{{ old('location_name') }}"
+                                   placeholder="Contoh: Gedung Rektorat Kampus 1"
+                                   required>
+                            @error('location_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="location_detail" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-door-open mr-1 text-primary"></i>Detail Ruangan / Posisi
+                            </label>
+                            <input type="text"
+                                   class="form-control @error('location_detail') is-invalid @enderror"
+                                   id="location_detail"
+                                   name="location_detail"
+                                   value="{{ old('location_detail') }}"
+                                   placeholder="Contoh: Lantai 2, Ruang Server">
+                            @error('location_detail')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="latitude" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-map-pin mr-1 text-danger"></i>Latitude (GPS)
+                            </label>
+                            <input type="number"
+                                   step="any"
+                                   class="form-control @error('latitude') is-invalid @enderror"
+                                   id="latitude"
+                                   name="latitude"
+                                   value="{{ old('latitude', '-7.8105') }}"
+                                   placeholder="-7.8105">
+                            @error('latitude')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="longitude" class="form-label font-weight-bold text-dark">
+                                <i class="fas fa-map-pin mr-1 text-danger"></i>Longitude (GPS)
+                            </label>
+                            <input type="number"
+                                   step="any"
+                                   class="form-control @error('longitude') is-invalid @enderror"
+                                   id="longitude"
+                                   name="longitude"
+                                   value="{{ old('longitude', '112.0165') }}"
+                                   placeholder="112.0165">
+                            @error('longitude')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{{ route('devices.index') }}" class="btn btn-outline-secondary">
+                            Batal
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-save mr-2"></i>Simpan & Daftarkan Perangkat
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
+    </div>
 
-        <!-- Device Preview Card -->
-        <div class="card shadow" id="devicePreview" style="display: none;">
+    <div class="col-12 col-lg-4">
+        <div class="card border-left-primary shadow mb-4">
             <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Device Preview</h6>
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-info-circle mr-2"></i>Panduan Klaim Perangkat
+                </h6>
             </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-8">
-                        <h5 id="previewName">Device Name</h5>
-                        <p class="text-muted" id="previewLocation">Location</p>
-
-                        <div class="row mt-4">
-                            <div class="col-md-6">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h6>Status</h6>
-                                        <span class="badge badge-success" id="previewStatus">Active</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h6>UUID</h6>
-                                        <code class="text-muted small">auto-generated</code>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4 text-center">
-                        <div class="device-icon-placeholder">
-                            <i class="fas fa-microchip fa-4x text-primary"></i>
-                        </div>
-                        <p class="text-muted mt-2">SW-420 Sensor</p>
-                    </div>
+                <p class="small text-muted mb-3">
+                    Setiap unit <strong>SIMBANA Node</strong> dilengkapi dengan 4 sensor bencana terintegrasi dalam 1 modul ESP8266:
+                </p>
+                <ul class="list-group list-group-flush small mb-3">
+                    <li class="list-group-item px-0 py-1">
+                        <i class="fas fa-check-circle text-success mr-1"></i> <strong>Gempa:</strong> MPU-6050 Accelerometer
+                    </li>
+                    <li class="list-group-item px-0 py-1">
+                        <i class="fas fa-check-circle text-success mr-1"></i> <strong>Api:</strong> Sensor Api Infrared (Flame)
+                    </li>
+                    <li class="list-group-item px-0 py-1">
+                        <i class="fas fa-check-circle text-success mr-1"></i> <strong>Gas & Asap:</strong> MQ-2 Gas Sensor
+                    </li>
+                    <li class="list-group-item px-0 py-1">
+                        <i class="fas fa-check-circle text-success mr-1"></i> <strong>Banjir:</strong> Sensor Kelembapan / Detektor Air
+                    </li>
+                </ul>
+                <div class="alert alert-info py-2 px-3 small mb-0">
+                    <i class="fas fa-shield-alt mr-1"></i> Perangkat yang Anda daftarkan otomatis menjadikan akun Anda sebagai <strong>Owner</strong> resmi. Anda dapat membagikan akses pemantauan ke akun lain melalui menu <em>Device Sharing</em>.
                 </div>
             </div>
         </div>
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-    function generateUuid() {
-        // Generate a random UUID-like string
-        const uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-            const r = Math.random() * 16 | 0;
-            const v = c === 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-        });
-
-        // Show success message
-        Swal.fire({
-            icon: 'success',
-            title: 'UUID Generated',
-            text: 'Device UUID will be generated upon creation',
-            timer: 2000,
-            showConfirmButton: false
-        });
-    }
-
-    function previewDevice() {
-        const name = document.getElementById('nama_device').value;
-        const location = document.getElementById('lokasi').value;
-        const status = document.getElementById('status').value;
-
-        if (!name || !location || !status) {
-            Swal.fire('Error!', 'Please fill all required fields first.', 'error');
-            return;
-        }
-
-        // Update preview
-        document.getElementById('previewName').textContent = name;
-        document.getElementById('previewLocation').textContent = location;
-        document.getElementById('previewStatus').textContent = status.charAt(0).toUpperCase() + status.slice(1);
-        document.getElementById('previewStatus').className = `badge badge-${status === 'aktif' ? 'success' : 'warning'}`;
-
-        // Show preview
-        document.getElementById('devicePreview').style.display = 'block';
-
-        // Scroll to preview
-        document.getElementById('devicePreview').scrollIntoView({
-            behavior: 'smooth'
-        });
-    }
-
-    // Form validation
-    document.getElementById('deviceForm').addEventListener('submit', function(e) {
-        const name = document.getElementById('nama_device').value;
-        const location = document.getElementById('lokasi').value;
-        const status = document.getElementById('status').value;
-
-        if (!name || !location || !status) {
-            e.preventDefault();
-            Swal.fire('Error!', 'Please fill all required fields.', 'error');
-            return;
-        }
-
-        // Show loading
-        const submitBtn = this.querySelector('button[type="submit"]');
-        const originalText = submitBtn.innerHTML;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating...';
-        submitBtn.disabled = true;
-
-        // Allow form submission
-        return true;
-    });
-</script>
-@endpush
