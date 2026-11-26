@@ -322,42 +322,42 @@
                 <span class="text-xs font-semibold text-slate-500">Batas Bahaya: 2.5 cm</span>
             </div>
 
-            <div class="flex items-end justify-between h-20 pt-2 px-1">
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden">
-                        <div class="w-full bg-[#f8d264] rounded-full h-[25%]"></div>
+            <!-- Perbandingan Ketinggian Air 5 Kampus Universitas (Real-time) -->
+            <div class="flex items-end justify-between h-20 pt-2 px-2 gap-3">
+                <!-- Kampus 1 -->
+                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-001')" title="Kampus 1 Rektorat">
+                    <div id="ringBarK1" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <div id="barKampus1" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
                     </div>
-                    <span class="text-[9px] text-slate-400">0.5</span>
+                    <span id="labelBarK1" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K1</span>
                 </div>
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden">
-                        <div class="w-full bg-[#f8d264] rounded-full h-[15%]"></div>
+                <!-- Kampus 2 -->
+                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-002')" title="Kampus 2 FKIP">
+                    <div id="ringBarK2" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <div id="barKampus2" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
                     </div>
-                    <span class="text-[9px] text-slate-400">0.2</span>
+                    <span id="labelBarK2" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K2</span>
                 </div>
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden">
-                        <div class="w-full bg-[#f8d264] rounded-full h-[60%]"></div>
+                <!-- Kampus 3 -->
+                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-003')" title="Kampus 3 Teknik">
+                    <div id="ringBarK3" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <div id="barKampus3" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
                     </div>
-                    <span class="text-[9px] text-slate-400">1.8</span>
+                    <span id="labelBarK3" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K3</span>
                 </div>
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden">
-                        <div class="w-full bg-[#f8d264] rounded-full h-[85%]"></div>
+                <!-- Kampus 4 -->
+                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-004')" title="Kampus 4 Ekonomi">
+                    <div id="ringBarK4" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <div id="barKampus4" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
                     </div>
-                    <span class="text-[9px] text-slate-400">2.6</span>
+                    <span id="labelBarK4" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K4</span>
                 </div>
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden">
-                        <div class="w-full bg-[#f8d264] rounded-full h-[35%]"></div>
+                <!-- Kampus 5 -->
+                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-005')" title="Kampus 5 FIK/Kesehatan">
+                    <div id="ringBarK5" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <div id="barKampus5" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
                     </div>
-                    <span class="text-[9px] text-slate-400">1.0</span>
-                </div>
-                <div class="flex flex-col items-center gap-1.5 flex-1">
-                    <div class="w-4 sm:w-5 bg-emerald-50 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-2 ring-sage-500/30">
-                        <div id="floodDepthBar" class="w-full bg-sage-600 rounded-full h-[5%] transition-all duration-500"></div>
-                    </div>
-                    <span class="text-[9px] font-bold text-sage-700">Now</span>
+                    <span id="labelBarK5" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K5</span>
                 </div>
             </div>
 
@@ -369,63 +369,27 @@
 
     </div>
 
-    <!-- ROW 3: BOTTOM SECTION (Planning, Latest Incidents, GIS Map) -->
+    <!-- ROW 3: BOTTOM SECTION (Latest Incidents 6 Cols & Expanded GIS Map 6 Cols) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <!-- PLANNING / SENSOR HEALTH PROGRESS -->
-        <div class="lg:col-span-3 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- LATEST INCIDENTS AUDIT TRAIL (6 COLS) -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-800">Planning <span class="text-xs font-normal text-slate-400 ml-1">Kesehatan</span></h3>
-                <button onclick="triggerSimModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
-                    Uji <i class="fa-solid fa-circle-plus text-sage-600 text-sm"></i>
-                </button>
-            </div>
-
-            <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <div class="flex items-center justify-between text-xs mb-1.5 font-semibold text-slate-700">
-                    <span>MPU-6050 I2C Bus</span>
-                    <span class="text-slate-400 font-mono text-[11px]">100% OK</span>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">Catatan Insiden Terkini <span class="text-xs font-normal text-slate-400 ml-1">Live Audit Trail</span></h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Peringatan otomatis saat sensor melampaui batas aman.</p>
                 </div>
-                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div class="bg-[#fed049] h-2 rounded-full" style="width: 100%"></div>
-                </div>
-            </div>
-
-            <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <div class="flex items-center justify-between text-xs mb-1.5 font-semibold text-slate-700">
-                    <span>Flame & MQ-2 DO</span>
-                    <span class="text-slate-400 font-mono text-[11px]">Active</span>
-                </div>
-                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div class="bg-sage-600 h-2 rounded-full" style="width: 100%"></div>
-                </div>
-            </div>
-
-            <div class="p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                <div class="flex items-center justify-between text-xs mb-1.5 font-semibold text-slate-700">
-                    <span>Water Level ADC0</span>
-                    <span class="text-slate-400 font-mono text-[11px]">0-1023 OK</span>
-                </div>
-                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div class="bg-[#fed049] h-2 rounded-full" style="width: 100%"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- LATEST INCIDENTS AUDIT TRAIL -->
-        <div class="lg:col-span-5 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-800">Latest transactions <span class="text-xs font-normal text-slate-400 ml-1">Insiden</span></h3>
-                <a href="{{ route('device-logs.index') }}" class="text-xs font-semibold text-sage-600 hover:text-sage-700" title="Buka Riwayat Log">
-                    <i class="fa-solid fa-arrow-right-arrow-left text-xs"></i>
+                <a href="{{ route('device-logs.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Buka Riwayat Lengkap">
+                    <span>Semua Log</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
             </div>
 
             <div class="space-y-3 flex-1 overflow-y-auto max-h-[220px]">
                 @forelse($recentIncidents as $inc)
-                    <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-none">
+                    <div class="flex items-center justify-between py-2.5 px-3 rounded-2xl bg-slate-50/70 border border-slate-100 hover:bg-slate-50 transition">
                         <div class="flex items-center space-x-3">
-                            <div class="w-8 h-8 rounded-full {{ $inc->severity_level === 'DANGER' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600' }} flex items-center justify-center text-xs font-bold">
+                            <div class="w-9 h-9 rounded-2xl {{ $inc->severity_level === 'DANGER' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600' }} flex items-center justify-center text-sm font-bold flex-shrink-0">
                                 @if(stripos($inc->disaster_type, 'gempa') !== false)
                                     <i class="fa-solid fa-house-crack"></i>
                                 @elseif(stripos($inc->disaster_type, 'api') !== false || stripos($inc->disaster_type, 'gas') !== false)
@@ -436,48 +400,57 @@
                             </div>
                             <div>
                                 <div class="text-xs font-bold text-slate-800">{{ $inc->device->device_name ?? 'Node EWS' }}</div>
-                                <div class="text-[10px] text-slate-400">{{ \Carbon\Carbon::parse($inc->recorded_at)->format('H:i') }} WIB &bull; {{ $inc->disaster_type }}</div>
+                                <div class="text-[10px] text-slate-400 font-mono">{{ \Carbon\Carbon::parse($inc->recorded_at)->format('H:i:s') }} WIB &bull; {{ $inc->disaster_type }} ({{ $inc->trigger_value }})</div>
                             </div>
                         </div>
                         <div class="text-right">
-                            <div class="text-xs font-bold {{ $inc->severity_level === 'DANGER' ? 'text-rose-600' : 'text-amber-600' }}">{{ $inc->severity_level }}</div>
-                            <span class="text-[10px] text-slate-400">{{ $inc->recorded_at->diffForHumans() }}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono {{ $inc->severity_level === 'DANGER' ? 'bg-rose-100 text-rose-700 border border-rose-200 animate-pulse' : 'bg-amber-100 text-amber-700 border border-amber-200' }}">
+                                {{ $inc->severity_level }}
+                            </span>
+                            <span class="text-[10px] text-slate-400 block mt-0.5">{{ $inc->recorded_at->diffForHumans() }}</span>
                         </div>
                     </div>
                 @empty
-                    <div class="flex flex-col items-center justify-center py-6 text-center text-slate-400">
-                        <i class="fa-solid fa-circle-check text-2xl text-emerald-500 mb-2"></i>
-                        <span class="text-xs font-semibold text-slate-700">Kondisi Semua Kampus Aman</span>
-                        <span class="text-[11px] text-slate-400">Belum ada catatan insiden bencana darurat.</span>
+                    <div class="flex flex-col items-center justify-center py-8 text-center text-slate-400">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-2">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <span class="text-xs font-bold text-slate-700">Kondisi Semua Kampus Aman</span>
+                        <span class="text-[11px] text-slate-400">Belum ada catatan insiden bencana darurat hari ini.</span>
                     </div>
                 @endforelse
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
                 <span>Sinkronisasi otomatis</span>
-                <span class="font-semibold text-slate-700">{{ $recentIncidents->count() }} Log Terakhir</span>
+                <span class="font-semibold text-slate-700">{{ $recentIncidents->count() }} Rekaman Terbaru</span>
             </div>
         </div>
 
-        <!-- GIS SPATIAL MAP (LEAFLET + CARTO VOYAGER) -->
-        <div class="lg:col-span-4 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-3">
+        <!-- EXPANDED GIS SPATIAL MAP (6 COLS) -->
+        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-3">
             <div class="flex items-center justify-between">
                 <div>
-                    <h3 class="text-base font-bold text-slate-800">Peta Spasial GIS</h3>
-                    <p class="text-[11px] text-slate-400">Sebaran Lokasi Node EWS</p>
+                    <h3 class="text-base font-bold text-slate-800">Peta Spasial GIS Multi-Kampus</h3>
+                    <p class="text-[11px] text-slate-400">Sebaran koordinat 5 stasiun EWS universitas.</p>
                 </div>
-                <a href="{{ route('devices.index') }}" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition">
-                    <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                </a>
+                <div class="flex items-center space-x-2">
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-bold border border-sage-200">
+                        Auto-Pan & Zoom
+                    </span>
+                    <a href="{{ route('devices.index') }}" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition" title="Buka Manajemen Node">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </a>
+                </div>
             </div>
 
-            <div class="w-full rounded-2xl overflow-hidden border border-slate-100 relative h-36">
-                <div id="gisMap"></div>
+            <div class="w-full rounded-2xl overflow-hidden border border-slate-100 relative h-52">
+                <div id="gisMap" class="h-full w-full"></div>
             </div>
 
             <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span>UNP Kediri Area</span>
-                <span class="font-semibold text-sage-700">{{ $totalDevices }} Node Terpasang</span>
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-rose-500"></i> UNP Kediri & Sekitarnya</span>
+                <span class="font-semibold text-sage-700 font-mono">{{ $totalDevices }} Node Terhubung</span>
             </div>
         </div>
 
@@ -592,12 +565,12 @@
         alert('Perintah Mute Buzzer dikirim ke sistem. Sirine fisik dinonaktifkan.');
     }
 
-    // 3. LEAFLET GIS INITIALIZATION (CartoDB Voyager)
+    // 3. LEAFLET GIS INITIALIZATION (Esri World StreetMap & OSM HOT - 100% Free No API Key)
     var map;
     try {
         map = L.map('gisMap', { zoomControl: false }).setView([-7.8105, 112.0165], 14);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; OpenStreetMap &copy; CARTO'
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri &mdash; Sources: Esri, USGS, NOAA'
         }).addTo(map);
 
         function createMapPin(color) {
@@ -754,16 +727,48 @@
                 }
             }
 
-            // Card 3: Water Depth
+            // Helper to update all 5 campus water bars live
+            function updateAllCampusWaterBars() {
+                for (var k = 1; k <= 5; k++) {
+                    var wElemNode = document.getElementById('s' + k + 'WaterVal');
+                    var wValText = wElemNode ? wElemNode.textContent.replace(' cm', '').split(' ')[0] : '0.0';
+                    var valFloat = parseFloat(wValText) || 0;
+                    var barK = document.getElementById('barKampus' + k);
+                    var ringK = document.getElementById('ringBarK1');
+                    var ringElem = document.getElementById('ringBarK' + k);
+                    var labelK = document.getElementById('labelBarK' + k);
+
+                    if (barK) {
+                        var pct = Math.min(100, Math.max(6, (valFloat / 4.0) * 100));
+                        barK.style.height = pct + '%';
+
+                        if (valFloat >= 2.5) {
+                            barK.className = 'w-full bg-rose-600 rounded-full transition-all duration-500 shadow-sm';
+                            if (ringElem) ringElem.className = 'w-full max-w-[36px] bg-rose-50 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
+                            if (labelK) labelK.className = 'text-[11px] font-bold text-rose-600 font-mono';
+                        } else if (valFloat >= 2.0) {
+                            barK.className = 'w-full bg-amber-500 rounded-full transition-all duration-500';
+                            if (ringElem) ringElem.className = 'w-full max-w-[36px] bg-amber-50 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-2 ring-amber-400/50';
+                            if (labelK) labelK.className = 'text-[11px] font-bold text-amber-600 font-mono';
+                        } else {
+                            barK.className = 'w-full bg-emerald-600 rounded-full transition-all duration-500';
+                            if (ringElem) {
+                                var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
+                                ringElem.className = 'w-full max-w-[36px] ' + (isSel ? 'bg-sage-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-16 flex items-end p-0.5 overflow-hidden transition-all';
+                            }
+                            if (labelK) labelK.className = 'text-[11px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
+                        }
+                    }
+                }
+            }
+            updateAllCampusWaterBars();
+
+            // Card 3: Selected Station Water Depth Text
             var waterDisp = document.getElementById('floodDepthValue');
             if (waterDisp) waterDisp.textContent = wText;
             var waterFloat = parseFloat(wText) || 0;
             var waterPill = document.getElementById('floodPill');
-            var waterBar = document.getElementById('floodDepthBar');
-            if (waterBar) {
-                var percent = Math.min(100, Math.max(5, (waterFloat / 4.0) * 100));
-                waterBar.style.height = percent + '%';
-            }
+
             if (waterPill) {
                 if (waterFloat >= 2.5) {
                     waterPill.textContent = 'BANJIR / DANGER';

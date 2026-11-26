@@ -462,14 +462,14 @@
         if (m) m.classList.add('hidden');
     }
 
-    // 1. Inisialisasi Peta Leaflet (Carto Voyager)
+    // 1. Inisialisasi Peta Leaflet (Esri World StreetMap - 100% Free No API Key)
     const lat = {{ $device->latitude ?? -7.8105 }};
     const lng = {{ $device->longitude ?? 112.0165 }};
 
     try {
         const map = L.map('nodeMap', { zoomControl: false }).setView([lat, lng], 15);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; CARTO'
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri'
         }).addTo(map);
 
         L.marker([lat, lng]).addTo(map)
