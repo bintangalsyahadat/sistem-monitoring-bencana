@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\TelemetryLive;
 use App\Models\IncidentLog;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -185,6 +186,54 @@ class DeviceController extends Controller
             'message' => 'Status perangkat berhasil diubah.',
             'status' => $device->status,
         ]);
+    }
+
+    /**
+     * Membagikan akses pemantauan perangkat ke user lain via email.
+     */
+    public function share(Request $request, Device $device)
+    {
+        $this->authorizeOwnerOnly($device);
+
+        $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'permission' => ['nullable', 'in:viewer,operator'],
+        ], [
+            'email.exists' => 'Pengguna dengan email tersebut tidak ditemukan di sistem SIMBANA.',
+        ]);
+
+        $targetUser = User::where('email', $request->email)->first();
+
+        // Tidak boleh share ke diri sendiri
+        if ($targetUser->id === Auth::id()) {
+            return redirect()->back()->with('error', 'Anda tidak dapat membagikan perangkat ke akun Anda sendiri.');
+        }
+
+        // Cek apakah sudah pernah dibagikan
+        if ($device->sharedUsers()->where('user_id', $targetUser->id)->exists()) {
+            return redirect()->back()->with('error', "Perangkat ini sudah pernah dibagikan ke {$targetUser->name}.");
+        }
+
+        $permission = $request->input('permission', 'viewer');
+
+        $device->sharedUsers()->attach($targetUser->id, [
+            'permission' => $permission,
+            'created_at' => now(),
+        ]);
+
+        return redirect()->back()->with('success', "Akses monitoring berhasil dibagikan kepada {$targetUser->name} ({$targetUser->email}).");
+    }
+
+    /**
+     * Mencabut hak akses pemantauan yang sebelumnya dibagikan ke user lain.
+     */
+    public function revokeShare(Device $device, User $user)
+    {
+        $this->authorizeOwnerOnly($device);
+
+        $device->sharedUsers()->detach($user->id);
+
+        return redirect()->back()->with('success', "Hak akses untuk {$user->name} berhasil dicabut.");
     }
 
     /**

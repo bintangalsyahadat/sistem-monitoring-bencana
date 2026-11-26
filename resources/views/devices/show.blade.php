@@ -7,7 +7,10 @@
 @section('action-button')
 <div class="btn-group" role="group">
     @if($device->owner_id === Auth::id())
-        <a href="{{ route('devices.edit', $device) }}" class="btn btn-warning">
+        <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#shareModal">
+            <i class="fas fa-user-plus mr-2"></i>Bagikan Akses
+        </button>
+        <a href="{{ route('devices.edit', $device) }}" class="btn btn-warning ml-2">
             <i class="fas fa-edit mr-2"></i>Edit Node
         </a>
     @endif
@@ -71,6 +74,38 @@
 @endpush
 
 @section('content')
+<!-- Feedback Notifikasi Alert -->
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle mr-2"></i>{{ session('error') }}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+@endif
+
+@if($errors->any())
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <ul class="mb-0">
+            @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+@endif
+
 <!-- Banner Status Darurat Global (Muncul jika ada sensor DANGER) -->
 <div id="dangerBanner" class="alert alert-danger shadow-lg py-3 px-4 mb-4 text-white alarm-banner" style="display: {{ ($device->telemetryLive && $device->telemetryLive->global_status === 'DANGER') ? 'block' : 'none' }}; border: none;">
     <div class="d-flex align-items-center justify-content-between">
@@ -117,6 +152,10 @@
                     <div class="d-flex justify-content-between small mb-2">
                         <span class="text-muted">Pemilik (Owner):</span>
                         <span class="font-weight-bold text-dark">{{ $device->owner->name ?? 'Admin' }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-2">
+                        <span class="text-muted">Dibagikan ke:</span>
+                        <span class="font-weight-bold text-primary">{{ $device->sharedUsers->count() }} Pengguna</span>
                     </div>
                     <div class="d-flex justify-content-between small mb-2">
                         <span class="text-muted">Terakhir Kirim Data:</span>
@@ -212,13 +251,18 @@
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <div>
                                 <span class="text-xs font-weight-bold text-primary text-uppercase">1. Sensor Gempa Bumi</span>
-                                <h6 class="text-muted small mb-0">MPU-6050 Accelerometer</h6>
+                                <h6 class="text-muted small mb-0">MPU-6050 Accelerometer (I2C)</h6>
                             </div>
                             <div class="sensor-icon-circle bg-light text-primary">
                                 <i class="fas fa-wave-square"></i>
                             </div>
                         </div>
-                        <div class="d-flex align-items-baseline justify-content-between mt-3">
+                        <div class="mb-2">
+                            <span id="hwGempa" class="badge badge-{{ ($live && $live->sensor_mpu_ok) ? 'success' : 'warning' }} py-1 px-2 font-weight-normal" style="font-size: 0.75rem;">
+                                <i class="fas fa-plug mr-1"></i><span id="hwGempaText">{{ ($live && $live->sensor_mpu_ok) ? 'Hardware: Terhubung' : 'Hardware: Terputus (I2C)' }}</span>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
                             <div class="sensor-val text-dark" id="valGempa">
                                 {{ $live ? $live->gempa_g_force : '0.00' }} <span style="font-size: 1rem;">g</span>
                             </div>
@@ -247,7 +291,12 @@
                                 <i class="fas fa-fire"></i>
                             </div>
                         </div>
-                        <div class="d-flex align-items-baseline justify-content-between mt-3">
+                        <div class="mb-2">
+                            <span id="hwApi" class="badge badge-{{ ($live && $live->sensor_flame_ok) ? 'success' : 'warning' }} py-1 px-2 font-weight-normal" style="font-size: 0.75rem;">
+                                <i class="fas fa-plug mr-1"></i><span id="hwApiText">{{ ($live && $live->sensor_flame_ok) ? 'Hardware: Terhubung' : 'Hardware: Terputus' }}</span>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
                             <div class="sensor-val text-dark" id="valApi">
                                 {{ ($live && $live->api_detected) ? 'TERDETEKSI' : 'TIDAK ADA' }}
                             </div>
@@ -270,13 +319,18 @@
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <div>
                                 <span class="text-xs font-weight-bold text-warning text-uppercase">3. Sensor Gas Bocor / Asap</span>
-                                <h6 class="text-muted small mb-0">MQ-2 Analog Sensor</h6>
+                                <h6 class="text-muted small mb-0">MQ-2 Analog Sensor (Pin A0)</h6>
                             </div>
                             <div class="sensor-icon-circle bg-light text-warning">
                                 <i class="fas fa-smog"></i>
                             </div>
                         </div>
-                        <div class="d-flex align-items-baseline justify-content-between mt-3">
+                        <div class="mb-2">
+                            <span id="hwGas" class="badge badge-{{ ($live && $live->sensor_mq2_ok) ? 'success' : 'warning' }} py-1 px-2 font-weight-normal" style="font-size: 0.75rem;">
+                                <i class="fas fa-plug mr-1"></i><span id="hwGasText">{{ ($live && $live->sensor_mq2_ok) ? 'Hardware: Terhubung' : 'Hardware: Terputus' }}</span>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
                             <div class="sensor-val text-dark" id="valGas">
                                 {{ $live ? $live->gas_ppm : '0' }} <span style="font-size: 1rem;">PPM</span>
                             </div>
@@ -305,7 +359,12 @@
                                 <i class="fas fa-water"></i>
                             </div>
                         </div>
-                        <div class="d-flex align-items-baseline justify-content-between mt-3">
+                        <div class="mb-2">
+                            <span id="hwBanjir" class="badge badge-{{ ($live && $live->sensor_flood_ok) ? 'success' : 'warning' }} py-1 px-2 font-weight-normal" style="font-size: 0.75rem;">
+                                <i class="fas fa-plug mr-1"></i><span id="hwBanjirText">{{ ($live && $live->sensor_flood_ok) ? 'Hardware: Terhubung' : 'Hardware: Terputus' }}</span>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-baseline justify-content-between mt-2">
                             <div class="sensor-val text-dark" id="valBanjir">
                                 {{ ($live && $live->flood_detected) ? 'TERENDAM' : 'KERING' }}
                             </div>
@@ -383,6 +442,113 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Bagikan Akses Perangkat (Device Sharing) -->
+@if($device->owner_id === Auth::id())
+<div class="modal fade" id="shareModal" tabindex="-1" role="dialog" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="card-header py-3 bg-primary text-white d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-share-alt mr-2"></i>Kelola Akses Pemantauan Node (Device Sharing)
+                </h6>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Form Tambah User Share Baru -->
+                <div class="card border-left-primary shadow-sm mb-4">
+                    <div class="card-body">
+                        <h6 class="font-weight-bold text-dark mb-2">
+                            <i class="fas fa-user-plus text-primary mr-1"></i>Berikan Akses Baru
+                        </h6>
+                        <p class="small text-muted mb-3">
+                            Masukkan email dosen, staf, atau mahasiswa yang sudah memiliki akun di sistem SIMBANA untuk memberikan hak akses pemantauan pada node <strong>{{ $device->device_name }}</strong>.
+                        </p>
+                        <form action="{{ route('devices.share', $device) }}" method="POST">
+                            @csrf
+                            <div class="row">
+                                <div class="col-md-7 mb-2">
+                                    <input type="email"
+                                           class="form-control"
+                                           name="email"
+                                           placeholder="Masukkan email pengguna (contoh: user@eqmonitor.com)"
+                                           required>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <select name="permission" class="form-control">
+                                        <option value="viewer">Viewer (Hanya Pantau)</option>
+                                        <option value="operator">Operator</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        <i class="fas fa-paper-plane mr-1"></i>Bagi
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tabel Pengguna yang Sudah Diberi Akses -->
+                <h6 class="font-weight-bold text-dark mb-2">
+                    <i class="fas fa-users text-primary mr-1"></i>Daftar Pengguna yang Memiliki Akses ({{ $device->sharedUsers->count() }})
+                </h6>
+                @if($device->sharedUsers->isEmpty())
+                    <div class="text-center py-4 text-muted bg-light rounded">
+                        <i class="fas fa-user-slash fa-2x mb-2 text-gray-400"></i>
+                        <p class="mb-0 small">Belum ada pengguna lain yang dibagikan akses ke node ini.</p>
+                    </div>
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover align-middle mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Nama Pengguna</th>
+                                    <th>Email</th>
+                                    <th>Izin (Role)</th>
+                                    <th>Waktu Diberikan</th>
+                                    <th class="text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($device->sharedUsers as $sharedUser)
+                                    <tr>
+                                        <td class="font-weight-bold text-dark">{{ $sharedUser->name }}</td>
+                                        <td>{{ $sharedUser->email }}</td>
+                                        <td>
+                                            <span class="badge badge-info text-uppercase">
+                                                {{ $sharedUser->pivot->permission ?? 'viewer' }}
+                                            </span>
+                                        </td>
+                                        <td class="small text-muted">
+                                            {{ \Carbon\Carbon::parse($sharedUser->pivot->created_at)->diffForHumans() }}
+                                        </td>
+                                        <td class="text-center">
+                                            <form action="{{ route('devices.share.revoke', [$device, $sharedUser]) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mencabut hak akses pemantauan untuk {{ $sharedUser->name }}?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cabut Akses">
+                                                    <i class="fas fa-user-times mr-1"></i>Cabut
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')
@@ -444,6 +610,17 @@
                 bGempa.textContent = t.gempa_status;
                 bGempa.className = `badge badge-${t.gempa_status === 'DANGER' ? 'danger' : (t.gempa_status === 'WARNING' ? 'warning' : 'success')} px-3 py-2 font-weight-bold`;
                 document.getElementById('progGempa').style.width = Math.min(t.gempa_g_force * 100, 100) + '%';
+                
+                // Hardware Status Gempa
+                const hwGempa = document.getElementById('hwGempa');
+                const hwGempaText = document.getElementById('hwGempaText');
+                if (t.sensor_mpu_ok) {
+                    hwGempa.className = 'badge badge-success py-1 px-2 font-weight-normal';
+                    hwGempaText.textContent = 'Hardware: Terhubung';
+                } else {
+                    hwGempa.className = 'badge badge-warning py-1 px-2 font-weight-normal';
+                    hwGempaText.textContent = 'Hardware: Terputus (I2C)';
+                }
 
                 // 2. Sensor Api
                 const valApi = document.getElementById('valApi');
@@ -459,6 +636,17 @@
                     bApi.className = 'badge badge-success px-3 py-2 font-weight-bold';
                     document.getElementById('progApi').style.width = '0%';
                 }
+                
+                // Hardware Status Api
+                const hwApi = document.getElementById('hwApi');
+                const hwApiText = document.getElementById('hwApiText');
+                if (t.sensor_flame_ok) {
+                    hwApi.className = 'badge badge-success py-1 px-2 font-weight-normal';
+                    hwApiText.textContent = 'Hardware: Terhubung';
+                } else {
+                    hwApi.className = 'badge badge-warning py-1 px-2 font-weight-normal';
+                    hwApiText.textContent = 'Hardware: Terputus';
+                }
 
                 // 3. Sensor Gas
                 document.getElementById('valGas').innerHTML = `${t.gas_ppm} <span style="font-size: 1rem;">PPM</span>`;
@@ -466,6 +654,17 @@
                 bGas.textContent = t.gas_status;
                 bGas.className = `badge badge-${t.gas_status === 'DANGER' ? 'danger' : (t.gas_status === 'WARNING' ? 'warning' : 'success')} px-3 py-2 font-weight-bold`;
                 document.getElementById('progGas').style.width = Math.min(t.gas_ppm / 10, 100) + '%';
+                
+                // Hardware Status Gas
+                const hwGas = document.getElementById('hwGas');
+                const hwGasText = document.getElementById('hwGasText');
+                if (t.sensor_mq2_ok) {
+                    hwGas.className = 'badge badge-success py-1 px-2 font-weight-normal';
+                    hwGasText.textContent = 'Hardware: Terhubung';
+                } else {
+                    hwGas.className = 'badge badge-warning py-1 px-2 font-weight-normal';
+                    hwGasText.textContent = 'Hardware: Terputus';
+                }
 
                 // 4. Sensor Banjir
                 const valBanjir = document.getElementById('valBanjir');
@@ -480,6 +679,17 @@
                     bBanjir.textContent = 'AMAN';
                     bBanjir.className = 'badge badge-success px-3 py-2 font-weight-bold';
                     document.getElementById('progBanjir').style.width = '0%';
+                }
+                
+                // Hardware Status Banjir
+                const hwBanjir = document.getElementById('hwBanjir');
+                const hwBanjirText = document.getElementById('hwBanjirText');
+                if (t.sensor_flood_ok) {
+                    hwBanjir.className = 'badge badge-success py-1 px-2 font-weight-normal';
+                    hwBanjirText.textContent = 'Hardware: Terhubung';
+                } else {
+                    hwBanjir.className = 'badge badge-warning py-1 px-2 font-weight-normal';
+                    hwBanjirText.textContent = 'Hardware: Terputus';
                 }
             })
             .catch(err => console.error("Error polling telemetri:", err));

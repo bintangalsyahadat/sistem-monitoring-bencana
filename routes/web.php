@@ -92,7 +92,10 @@ Route::middleware(['auth', AdminMiddleware::class])->group(function () {
         ->name('users.updateStatus');
 
     // Device Management Routes
-
+    Route::post('/devices/{device}/share', [DeviceController::class, 'share'])
+        ->name('devices.share');
+    Route::delete('/devices/{device}/share/{user}', [DeviceController::class, 'revokeShare'])
+        ->name('devices.share.revoke');
     Route::post('/devices/{device}/status', [DeviceController::class, 'updateStatus'])
         ->name('devices.updateStatus');
     Route::post('/devices/{device}/heartbeat', [DeviceController::class, 'heartbeat'])

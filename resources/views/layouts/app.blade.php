@@ -223,7 +223,7 @@
                 </a>
 
                 <!-- Analytics -->
-                <a href="{{ route('analytics.index') }}" class="sidebar-icon-btn {{ request()->routeIs('analytics.*') ? 'active' : '' }}" title="Analisis Seismik & Tren">
+                <a href="{{ route('analytics') }}" class="sidebar-icon-btn {{ (request()->routeIs('analytics*')) ? 'active' : '' }}" title="Analisis Seismik & Tren">
                     <i class="fa-solid fa-chart-pie text-base"></i>
                 </a>
 

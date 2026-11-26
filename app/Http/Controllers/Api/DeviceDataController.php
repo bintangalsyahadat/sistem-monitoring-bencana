@@ -38,12 +38,17 @@ class DeviceDataController extends Controller
 
         // 2. Validasi payload data JSON dari ESP8266
         $validator = Validator::make($request->all(), [
-            'vibration' => ['required', 'numeric', 'min:0'],
-            'api'       => ['required', 'in:0,1'],
-            'gas_ppm'   => ['required', 'numeric', 'min:0'],
-            'flood'     => ['required', 'in:0,1'],
-            'emergency' => ['nullable', 'in:0,1'],
-            'rssi'      => ['nullable', 'numeric'],
+            'vibration'      => ['required', 'numeric', 'min:0'],
+            'api'            => ['required', 'in:0,1'],
+            'gas_ppm'        => ['required', 'numeric', 'min:0'],
+            'flood'          => ['required', 'in:0,1'],
+            'emergency'      => ['nullable', 'in:0,1'],
+            'rssi'           => ['nullable', 'numeric'],
+            'sensor_health'  => ['nullable', 'array'],
+            'sensor_mpu_ok'  => ['nullable', 'boolean'],
+            'sensor_flame_ok'=> ['nullable', 'boolean'],
+            'sensor_mq2_ok'  => ['nullable', 'boolean'],
+            'sensor_flood_ok'=> ['nullable', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -60,6 +65,13 @@ class DeviceDataController extends Controller
         $floodDetected = (bool) $request->input('flood');
         $emergency = (bool) $request->input('emergency', 0);
         $wifiRssi = $request->input('rssi');
+
+        // Status Diagnosa Hardware Sensor (Bisa via object sensor_health atau key langsung)
+        $health = $request->input('sensor_health', []);
+        $sensorMpuOk   = (bool) ($health['mpu6050'] ?? $request->input('sensor_mpu_ok', true));
+        $sensorFlameOk = (bool) ($health['flame']   ?? $request->input('sensor_flame_ok', true));
+        $sensorMq2Ok   = (bool) ($health['mq2']     ?? $request->input('sensor_mq2_ok', true));
+        $sensorFloodOk = (bool) ($health['flood']   ?? $request->input('sensor_flood_ok', true));
 
         // 3. Evaluasi Ambang Batas (Thresholding Rules)
         // a. Gempa (MPU-6050 Accelerometer): SAFE (< 0.25g), WARNING (0.25 - 0.70g), DANGER (>= 0.70g)
@@ -94,15 +106,19 @@ class DeviceDataController extends Controller
         $telemetry = TelemetryLive::updateOrCreate(
             ['device_id' => $device->id],
             [
-                'gempa_g_force'  => $vibration,
-                'gempa_status'   => $gempaStatus,
-                'api_detected'   => $apiDetected,
-                'gas_ppm'        => $gasPpm,
-                'gas_status'     => $gasStatus,
-                'flood_detected' => $floodDetected,
-                'global_status'  => $globalStatus,
-                'wifi_rssi'      => $wifiRssi,
-                'updated_at'     => now(),
+                'gempa_g_force'   => $vibration,
+                'gempa_status'    => $gempaStatus,
+                'sensor_mpu_ok'   => $sensorMpuOk,
+                'api_detected'    => $apiDetected,
+                'sensor_flame_ok' => $sensorFlameOk,
+                'gas_ppm'         => $gasPpm,
+                'gas_status'      => $gasStatus,
+                'sensor_mq2_ok'   => $sensorMq2Ok,
+                'flood_detected'  => $floodDetected,
+                'sensor_flood_ok' => $sensorFloodOk,
+                'global_status'   => $globalStatus,
+                'wifi_rssi'       => $wifiRssi,
+                'updated_at'      => now(),
             ]
         );
 
@@ -129,10 +145,10 @@ class DeviceDataController extends Controller
             'global_status' => $globalStatus,
             'device_id'     => $device->uuid,
             'telemetry'     => [
-                'gempa' => ['value' => $vibration, 'status' => $gempaStatus],
-                'api'   => ['detected' => $apiDetected],
-                'gas'   => ['ppm' => $gasPpm, 'status' => $gasStatus],
-                'banjir'=> ['detected' => $floodDetected],
+                'gempa' => ['value' => $vibration, 'status' => $gempaStatus, 'hardware_ok' => $sensorMpuOk],
+                'api'   => ['detected' => $apiDetected, 'hardware_ok' => $sensorFlameOk],
+                'gas'   => ['ppm' => $gasPpm, 'status' => $gasStatus, 'hardware_ok' => $sensorMq2Ok],
+                'banjir'=> ['detected' => $floodDetected, 'hardware_ok' => $sensorFloodOk],
             ]
         ], 200);
     }
@@ -171,10 +187,14 @@ class DeviceDataController extends Controller
             'telemetry'     => $live ? [
                 'gempa_g_force'  => (float) $live->gempa_g_force,
                 'gempa_status'   => $live->gempa_status,
+                'sensor_mpu_ok'  => (bool) $live->sensor_mpu_ok,
                 'api_detected'   => (bool) $live->api_detected,
+                'sensor_flame_ok'=> (bool) $live->sensor_flame_ok,
                 'gas_ppm'        => (int) $live->gas_ppm,
                 'gas_status'     => $live->gas_status,
+                'sensor_mq2_ok'  => (bool) $live->sensor_mq2_ok,
                 'flood_detected' => (bool) $live->flood_detected,
+                'sensor_flood_ok'=> (bool) $live->sensor_flood_ok,
                 'global_status'  => $live->global_status,
                 'wifi_rssi'      => $live->wifi_rssi,
                 'updated_at'     => $live->updated_at ? $live->updated_at->diffForHumans() : null,
