@@ -2,209 +2,236 @@
 
 @section('title', 'Manajemen Perangkat - SIMBANA')
 @section('page-title', 'Daftar Node Perangkat IoT')
-
-@section('action-button')
-<div class="btn-group" role="group">
-    <a href="{{ route('devices.create') }}" class="btn btn-primary">
-        <i class="fas fa-plus mr-2"></i>Klaim / Tambah Device
-    </a>
-</div>
-@endsection
+@section('page-subtitle', 'Kelola modul hardware ESP8266 multi-hazard dan izin akses node.')
 
 @section('content')
-<div class="row">
-    <!-- Statistics Cards -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card border-left-primary shadow h-100 py-2">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                            Total Perangkat Terhubung
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ $devices->total() }}</div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="fas fa-microchip fa-2x text-gray-300"></i>
-                    </div>
-                </div>
+<div class="space-y-6">
+
+    <!-- TOP HEADER & STATISTICS SUMMARY -->
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800">Manajemen Stasiun & Node EWS</h2>
+            <p class="text-xs text-slate-400 mt-1">Daftar node modul ESP8266 multi-hazard yang terdaftar di sistem monitoring.</p>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <a href="{{ route('devices.create') }}" class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition soft-card-shadow">
+                <i class="fa-solid fa-plus text-amber-300"></i> Klaim / Registrasi Node
+            </a>
+        </div>
+    </div>
+
+    <!-- 3 SUMMARY METRIC CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Card 1: Total Perangkat -->
+        <div class="bg-white rounded-3xl p-5 soft-card-shadow border border-slate-100 flex items-center justify-between">
+            <div class="space-y-1">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Total Terpasang</span>
+                <span class="text-2xl font-black text-slate-800 font-mono">{{ $devices->total() }}</span>
+                <span class="text-[11px] text-slate-400 block">Unit modul multi-hazard</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-sage-50 text-sage-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-microchip"></i>
+            </div>
+        </div>
+
+        <!-- Card 2: Perangkat Aktif -->
+        <div class="bg-white rounded-3xl p-5 soft-card-shadow border border-slate-100 flex items-center justify-between">
+            <div class="space-y-1">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Node Aktif</span>
+                <span class="text-2xl font-black text-emerald-600 font-mono">
+                    {{ $devices->where('status', 'aktif')->count() }}
+                </span>
+                <span class="text-[11px] text-emerald-600 font-medium block">Siap mengirim telemetri</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-signal"></i>
+            </div>
+        </div>
+
+        <!-- Card 3: Total Insiden -->
+        <div class="bg-white rounded-3xl p-5 soft-card-shadow border border-slate-100 flex items-center justify-between">
+            <div class="space-y-1">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Riwayat Insiden</span>
+                <span class="text-2xl font-black text-slate-800 font-mono">
+                    {{ $devices->sum('incident_logs_count') }}
+                </span>
+                <span class="text-[11px] text-slate-400 block">Total peringatan tercatat</span>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
             </div>
         </div>
     </div>
 
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card border-left-success shadow h-100 py-2">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                            Perangkat Aktif
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">
-                            {{ $devices->where('status', 'aktif')->count() }}
-                        </div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="fas fa-signal fa-2x text-gray-300"></i>
-                    </div>
+    <!-- MAIN CARD TABLE -->
+    <div class="bg-white rounded-3xl p-6 soft-card-shadow border border-slate-100 space-y-4">
+        
+        @if(session('success'))
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+                <div class="flex items-center gap-2 font-medium">
+                    <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        @endif
+
+        @if($devices->isEmpty())
+            <div class="text-center py-12 space-y-3">
+                <div class="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-700">Belum Ada Node Terdaftar</h3>
+                <p class="text-xs text-slate-400 max-w-sm mx-auto">Klaim perangkat ESP8266 SIMBANA Anda dengan memasukkan UUID yang tertera di stiker fisik modul.</p>
+                <div class="pt-2">
+                    <a href="{{ route('devices.create') }}" class="px-4 py-2 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold inline-flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Klaim Perangkat Sekarang
+                    </a>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card border-left-danger shadow h-100 py-2">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-                            Total Riwayat Insiden
-                        </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">
-                            {{ $devices->sum('incident_logs_count') }}
-                        </div>
-                    </div>
-                    <div class="col-auto">
-                        <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Main Table -->
-<div class="row">
-    <div class="col-12">
-        <div class="card shadow mb-4">
-            <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                <h6 class="m-0 font-weight-bold text-primary mb-0">Daftar Node Multi-Hazard SIMBANA</h6>
-            </div>
-            <div class="card-body">
-                @if(session('success'))
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="fas fa-check-circle mr-2"></i>{{ session('success') }}
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                @endif
-
-                @if($devices->isEmpty())
-                    <div class="text-center py-5">
-                        <i class="fas fa-microchip fa-3x text-gray-300 mb-3"></i>
-                        <h5 class="text-gray-600">Belum Ada Perangkat yang Didaftarkan</h5>
-                        <p class="text-muted">Klaim perangkat ESP8266 SIMBANA Anda dengan memasukkan UUID yang ada di stiker fisik modul.</p>
-                        <a href="{{ route('devices.create') }}" class="btn btn-primary mt-2">
-                            <i class="fas fa-plus mr-2"></i>Klaim Perangkat Sekarang
-                        </a>
-                    </div>
-                @else
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-hover" width="100%" cellspacing="0">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th style="width: 20%">Nama Device</th>
-                                    <th style="width: 15%">Device UUID</th>
-                                    <th style="width: 18%">Lokasi</th>
-                                    <th style="width: 10%">Koneksi</th>
-                                    <th style="width: 10%">Izin Node</th>
-                                    <th style="width: 13%">Kondisi Sensor</th>
-                                    <th style="width: 7%">Role</th>
-                                    <th style="width: 7%">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($devices as $device)
-                                <tr>
-                                    <td class="align-middle">
-                                        <div class="font-weight-bold text-dark">{{ $device->device_name }}</div>
-                                        <small class="text-muted">
-                                            @if($device->last_seen)
-                                                Aktif: {{ $device->last_seen->diffForHumans() }}
-                                            @else
-                                                Belum pernah kirim data
-                                            @endif
-                                        </small>
-                                    </td>
-                                    <td class="align-middle font-monospace">
-                                        <span class="badge badge-light border text-dark font-monospace px-2 py-1">
-                                            {{ $device->uuid }}
-                                        </span>
-                                    </td>
-                                    <td class="align-middle">
-                                        <div><i class="fas fa-map-marker-alt text-danger mr-1"></i><strong>{{ $device->location_name }}</strong></div>
-                                        @if($device->location_detail)
-                                            <small class="text-muted">{{ $device->location_detail }}</small>
-                                        @endif
-                                    </td>
-                                    <td class="align-middle text-center">
-                                        @if($device->is_online)
-                                            <span class="badge badge-success px-2 py-1"><i class="fas fa-circle mr-1" style="font-size: 0.5rem;"></i>ONLINE</span>
+        @else
+            <div class="overflow-x-auto rounded-2xl border border-slate-100">
+                <table class="w-full text-left text-xs text-slate-600">
+                    <thead class="bg-slate-50 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                        <tr>
+                            <th class="py-3 px-4">Nama Perangkat</th>
+                            <th class="py-3 px-4">Device UUID</th>
+                            <th class="py-3 px-4">Lokasi Gedung</th>
+                            <th class="py-3 px-4 text-center">Koneksi</th>
+                            <th class="py-3 px-4 text-center">Izin Node</th>
+                            <th class="py-3 px-4 text-center">Kondisi</th>
+                            <th class="py-3 px-4 text-center">Role Akses</th>
+                            <th class="py-3 px-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium">
+                        @foreach($devices as $device)
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <!-- Nama Perangkat -->
+                                <td class="py-3.5 px-4">
+                                    <div class="font-bold text-slate-800">{{ $device->device_name }}</div>
+                                    <span class="text-[10px] text-slate-400 block mt-0.5">
+                                        @if($device->last_seen)
+                                            Aktif: {{ $device->last_seen->diffForHumans() }}
                                         @else
-                                            <span class="badge badge-secondary px-2 py-1">OFFLINE</span>
+                                            Belum pernah kirim telemetri
                                         @endif
-                                    </td>
-                                    <td class="align-middle">
-                                        <span class="badge badge-{{ $device->status === 'aktif' ? 'light text-success border-success' : 'light text-muted border-secondary' }} px-2 py-1">
-                                            {{ ucfirst($device->status) }}
+                                    </span>
+                                </td>
+
+                                <!-- UUID -->
+                                <td class="py-3.5 px-4 font-mono">
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold border border-slate-200">
+                                        {{ $device->uuid }}
+                                    </span>
+                                </td>
+
+                                <!-- Lokasi -->
+                                <td class="py-3.5 px-4">
+                                    <div class="flex items-center gap-1.5 font-semibold text-slate-800">
+                                        <i class="fa-solid fa-location-dot text-rose-500 text-xs"></i>
+                                        <span>{{ $device->location_name }}</span>
+                                    </div>
+                                    @if($device->location_detail)
+                                        <span class="text-[10px] text-slate-400 block mt-0.5">{{ $device->location_detail }}</span>
+                                    @endif
+                                </td>
+
+                                <!-- Koneksi Online/Offline -->
+                                <td class="py-3.5 px-4 text-center">
+                                    @if($device->is_online)
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ONLINE
                                         </span>
-                                    </td>
-                                    <td class="align-middle">
-                                        @php
-                                            $live = $device->telemetryLive;
-                                            $gStatus = $live->global_status ?? 'AMAN';
-                                        @endphp
-                                        @if($gStatus === 'BAHAYA')
-                                            <span class="badge badge-danger px-2 py-1">BAHAYA</span>
-                                        @elseif($gStatus === 'WASPADA')
-                                            <span class="badge badge-warning px-2 py-1">WASPADA</span>
-                                        @else
-                                            <span class="badge badge-success px-2 py-1">AMAN</span>
-                                        @endif
-                                    </td>
-                                    <td class="align-middle">
+                                    @else
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+                                            OFFLINE
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <!-- Izin Node -->
+                                <td class="py-3.5 px-4 text-center">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $device->status === 'aktif' ? 'bg-sage-50 text-sage-700 border border-sage-200' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ ucfirst($device->status) }}
+                                    </span>
+                                </td>
+
+                                <!-- Kondisi Sensor -->
+                                <td class="py-3.5 px-4 text-center">
+                                    @php
+                                        $live = $device->telemetryLive;
+                                        $gStatus = $live->global_status ?? 'AMAN';
+                                    @endphp
+                                    @if($gStatus === 'BAHAYA' || $gStatus === 'DANGER')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 animate-pulse">
+                                            BAHAYA
+                                        </span>
+                                    @elseif($gStatus === 'WASPADA' || $gStatus === 'WARNING')
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                                            WASPADA
+                                        </span>
+                                    @else
+                                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            AMAN
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <!-- Role -->
+                                <td class="py-3.5 px-4 text-center">
+                                    @if($device->owner_id === Auth::id())
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 flex items-center justify-center gap-1 mx-auto w-fit">
+                                            <i class="fa-solid fa-crown text-amber-500 text-[9px]"></i> Owner
+                                        </span>
+                                    @else
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-700 flex items-center justify-center gap-1 mx-auto w-fit">
+                                            <i class="fa-solid fa-user-group text-[9px]"></i> Shared
+                                        </span>
+                                    @endif
+                                </td>
+
+                                <!-- Aksi -->
+                                <td class="py-3.5 px-4 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <a href="{{ route('devices.show', $device) }}"
+                                           class="w-7 h-7 rounded-xl bg-sage-50 text-sage-700 hover:bg-sage-600 hover:text-white flex items-center justify-center transition"
+                                           title="Pantau Telemetri Node">
+                                            <i class="fa-solid fa-desktop text-xs"></i>
+                                        </a>
+
                                         @if($device->owner_id === Auth::id())
-                                            <span class="badge badge-primary px-2 py-1"><i class="fas fa-crown mr-1"></i>Owner</span>
-                                        @else
-                                            <span class="badge badge-info px-2 py-1"><i class="fas fa-user-friends mr-1"></i>Shared</span>
-                                        @endif
-                                    </td>
-                                    <td class="align-middle text-center">
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <a href="{{ route('devices.show', $device) }}"
-                                               class="btn btn-info"
-                                               title="Dashboard Monitoring 4 Sensor">
-                                                <i class="fas fa-desktop"></i>
+                                            <a href="{{ route('devices.edit', $device) }}"
+                                               class="w-7 h-7 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition"
+                                               title="Edit Parameter Node">
+                                                <i class="fa-solid fa-pen-to-square text-xs"></i>
                                             </a>
-                                            @if($device->owner_id === Auth::id())
-                                                <a href="{{ route('devices.edit', $device) }}"
-                                                   class="btn btn-warning"
-                                                   title="Edit Data">
-                                                    <i class="fas fa-edit"></i>
-                                                </a>
-                                                <form action="{{ route('devices.destroy', $device) }}" method="POST" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus perangkat ini? Semua riwayat telemetri akan terhapus.');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-danger" title="Hapus Perangkat">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
 
-                    <div class="mt-3">
-                        {{ $devices->links() }}
-                    </div>
-                @endif
+                                            <form action="{{ route('devices.destroy', $device) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus perangkat ini? Semua riwayat telemetri akan terhapus.');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="w-7 h-7 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center transition" title="Hapus Node">
+                                                    <i class="fa-solid fa-trash text-xs"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-        </div>
+
+            <div class="pt-3">
+                {{ $devices->links() }}
+            </div>
+        @endif
+
     </div>
+
 </div>
 @endsection
