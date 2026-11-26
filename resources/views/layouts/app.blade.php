@@ -222,11 +222,6 @@
                     <i class="fa-solid fa-clipboard-list text-base"></i>
                 </a>
 
-                <!-- Analytics -->
-                <a href="{{ route('analytics') }}" class="sidebar-icon-btn {{ (request()->routeIs('analytics*')) ? 'active' : '' }}" title="Analisis Seismik & Tren">
-                    <i class="fa-solid fa-chart-pie text-base"></i>
-                </a>
-
                 <!-- Thresholds -->
                 <a href="{{ route('thresholds.index') }}" class="sidebar-icon-btn {{ request()->routeIs('thresholds.*') ? 'active' : '' }}" title="Pengaturan Ambang Batas">
                     <i class="fa-solid fa-sliders text-base"></i>
