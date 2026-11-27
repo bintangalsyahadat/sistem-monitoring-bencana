@@ -138,12 +138,6 @@
                     <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 font-bold ml-1">EWS</span>
                 </div>
             </a>
-
-            <!-- Search Input -->
-            <div class="relative flex-1 min-w-0 max-w-xs sm:max-w-sm hidden md:block">
-                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                <input type="text" placeholder="Search or type command..." class="w-full bg-white text-xs pl-10 pr-4 py-2.5 rounded-full border border-slate-200/80 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 text-slate-700 placeholder-slate-400 transition soft-card-shadow">
-            </div>
         </div>
 
         <!-- Right Controls: Clock, Settings, Notifications, Profile -->
@@ -222,6 +216,11 @@
                     <i class="fa-solid fa-clipboard-list text-base"></i>
                 </a>
 
+                <!-- Demo & Simulation Mode -->
+                <a href="{{ route('demo') }}" class="sidebar-icon-btn {{ request()->routeIs('demo') ? 'active' : '' }}" title="Mode Demo & Simulasi">
+                    <i class="fa-solid fa-flask-vial text-base"></i>
+                </a>
+
                 <!-- Thresholds -->
                 <a href="{{ route('thresholds.index') }}" class="sidebar-icon-btn {{ request()->routeIs('thresholds.*') ? 'active' : '' }}" title="Pengaturan Ambang Batas">
                     <i class="fa-solid fa-sliders text-base"></i>
@@ -230,9 +229,9 @@
 
             <!-- Bottom Action Icons -->
             <div class="flex flex-col items-center space-y-4">
-                @if(request()->routeIs('dashboard'))
-                <button type="button" onclick="if(typeof triggerSimModal === 'function') triggerSimModal()" class="sidebar-icon-btn" title="Simulator Pengujian">
-                    <i class="fa-solid fa-bolt text-amber-300 text-base"></i>
+                @if(request()->routeIs('demo'))
+                <button type="button" onclick="if(typeof triggerSimModal === 'function') triggerSimModal()" class="sidebar-icon-btn" title="Panel Skenario Bencana">
+                    <i class="fa-solid fa-bolt text-amber-300 text-base animate-pulse"></i>
                 </button>
                 @endif
 
@@ -253,10 +252,13 @@
 
     <!-- Scripts -->
     <script>
-        // Realtime Clock
+        // Realtime Clock (Format HH:mm:ss menggunakan pemisah titik dua ':')
         function updateAppClock() {
             const now = new Date();
-            const str = now.toLocaleTimeString('id-ID', { hour12: false }) + ' WIB';
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            const str = `${h}:${m}:${s} WIB`;
             const el = document.getElementById('appLiveClock');
             if (el) el.textContent = str;
         }

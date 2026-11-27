@@ -19,6 +19,9 @@ Route::middleware('api')->prefix('v1')->group(function () {
     // 2. Real-time Telemetry Polling Endpoint untuk Dashboard Web (Setiap 1 Detik)
     Route::get('/devices/{uuid}/telemetry', [DeviceDataController::class, 'getTelemetryLive']);
 
+    // 2b. Real-time Telemetry Polling Seluruh Stasiun / 5 Kampus Sekaligus (Dashboard Multi-Node)
+    Route::get('/telemetry/live-all', [DeviceDataController::class, 'getAllTelemetryLive']);
+
     // 3. Status Layanan Server SIMBANA
     Route::get('/status', function () {
         return response()->json([

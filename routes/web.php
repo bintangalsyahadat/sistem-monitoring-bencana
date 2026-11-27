@@ -39,6 +39,14 @@ Route::get('/dashboard', function () {
     return redirect()->route('login');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
+// Halaman Demo & Pengujian Simulasi (Terpisah dari Dashboard Data Riil)
+Route::get('/demo', function () {
+    if (Auth::check()) {
+        return view('demo');
+    }
+    return redirect()->route('login');
+})->middleware(['auth'])->name('demo');
+
 // ==================== PUBLIC ROUTES ====================
 
 // ==================== AUTHENTICATED USER ROUTES (ALL USERS) ====================

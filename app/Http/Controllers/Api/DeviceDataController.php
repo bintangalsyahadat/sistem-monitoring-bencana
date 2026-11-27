@@ -203,6 +203,64 @@ class DeviceDataController extends Controller
     }
 
     /**
+     * Endpoint Polling AJAX Real-time untuk 5 Kampus / Seluruh Stasiun Sekaligus.
+     * Endpoint: GET /api/v1/telemetry/live-all
+     */
+    public function getAllTelemetryLive()
+    {
+        $devices = Device::with('telemetryLive')->orderBy('id', 'asc')->get();
+
+        $data = $devices->map(function ($device) {
+            $live = $device->telemetryLive;
+            // Node dianggap online HANYA jika mengirim data telemetri dalam 30 detik terakhir
+            $isOnline = false;
+            if ($device->last_seen && $device->last_seen->diffInSeconds(now()) <= 30) {
+                $isOnline = true;
+            }
+
+            return [
+                'id'            => $device->id,
+                'uuid'          => $device->uuid,
+                'device_name'   => $device->device_name,
+                'location_name' => $device->location_name,
+                'latitude'      => (float) $device->latitude,
+                'longitude'     => (float) $device->longitude,
+                'is_online'     => $isOnline,
+                'last_seen'     => $device->last_seen ? $device->last_seen->diffForHumans() : 'Belum pernah',
+                'telemetry'     => ($live && $isOnline) ? [
+                    'gempa_g_force'   => (float) $live->gempa_g_force,
+                    'gempa_status'    => $live->gempa_status,
+                    'sensor_mpu_ok'   => (bool) $live->sensor_mpu_ok,
+                    'api_detected'    => (bool) $live->api_detected,
+                    'sensor_flame_ok' => (bool) $live->sensor_flame_ok,
+                    'gas_ppm'         => (int) $live->gas_ppm,
+                    'gas_status'      => $live->gas_status,
+                    'sensor_mq2_ok'   => (bool) $live->sensor_mq2_ok,
+                    'flood_detected'  => (bool) $live->flood_detected,
+                    'flood_depth_cm'  => round(((int)$live->flood_detected * 3.2), 1),
+                    'sensor_flood_ok' => (bool) $live->sensor_flood_ok,
+                    'global_status'   => $live->global_status,
+                    'wifi_rssi'       => $live->wifi_rssi,
+                    'updated_at'      => $live->updated_at ? $live->updated_at->diffForHumans() : null,
+                ] : null,
+            ];
+        });
+
+        // Danger count HANYA dihitung dari perangkat yang SEDANG ONLINE & AKTIF
+        $dangerCount = $devices->filter(function ($d) {
+            $isOnline = $d->last_seen && $d->last_seen->diffInSeconds(now()) <= 30;
+            return $isOnline && optional($d->telemetryLive)->global_status === 'DANGER';
+        })->count();
+
+        return response()->json([
+            'success'      => true,
+            'timestamp'    => now()->toIso8601String(),
+            'danger_count' => $dangerCount,
+            'devices'      => $data,
+        ]);
+    }
+
+    /**
      * Helper: Otomatis mencatat riwayat insiden bencana ke tabel incident_logs
      * jika ada sensor yang mencapai batas BAHAYA (DANGER/WARNING).
      */

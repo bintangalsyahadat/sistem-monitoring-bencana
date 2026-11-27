@@ -47,6 +47,14 @@
         display: inline-block;
         box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
     }
+    .sensor-dot-off {
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background-color: #94a3b8;
+        display: inline-block;
+        box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.25);
+    }
     .sensor-dot-err {
         width: 6px;
         height: 6px;
@@ -89,10 +97,11 @@
     $devices = \App\Models\Device::with('telemetryLive')->orderBy('id', 'asc')->get();
     $totalDevices = $devices->count();
     $onlineDevices = $devices->filter(function($d) {
-        return $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInMinutes(now()) <= 15;
+        return $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
     })->count();
     $dangerCount = $devices->filter(function($d) {
-        return optional($d->telemetryLive)->global_status === 'DANGER';
+        $isOnline = $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
+        return $isOnline && optional($d->telemetryLive)->global_status === 'DANGER';
     })->count();
 
     $recentIncidents = \App\Models\IncidentLog::with('device')
@@ -130,7 +139,7 @@
             <div>
                 <div class="flex items-center space-x-2">
                     <h2 class="text-xl font-bold text-slate-800">Monitoring 5 Kampus Universitas</h2>
-                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold font-mono border border-emerald-200">
+                    <span id="headerOnlinePill" class="text-xs px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} font-bold font-mono border">
                         {{ $totalDevices }} Node Terpasang ({{ $onlineDevices }} Aktif)
                     </span>
                     <span id="activeStationAlertPill" class="text-xs px-2.5 py-0.5 rounded-full {{ $dangerCount > 0 ? 'bg-rose-100 text-rose-700 font-bold border border-rose-300 animate-pulse' : 'bg-slate-100 text-slate-600 font-semibold' }} font-mono">
@@ -141,18 +150,23 @@
             </div>
 
             <span class="text-[10px] text-slate-400 font-mono hidden sm:inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-full border border-slate-200">
-                <span class="flex items-center gap-1"><span class="sensor-dot-ok"></span> Terhubung</span>
-                <span class="flex items-center gap-1"><span class="sensor-dot-err"></span> Lepas/Error</span>
+                <span class="flex items-center gap-1"><span class="sensor-dot-ok"></span> Online</span>
+                <span class="flex items-center gap-1"><span class="sensor-dot-off"></span> Offline</span>
+                <span class="flex items-center gap-1"><span class="sensor-dot-err"></span> Error</span>
             </span>
 
             <!-- Global Action Controls -->
             <div class="flex items-center space-x-2">
+                <span id="livePulseIndicator" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="liveStatusText">Data Riil Terhubung</span>
+                </span>
                 <button onclick="openClaimModal()" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-plus text-sage-600"></i> Registrasi Node
                 </button>
-                <button onclick="triggerSimModal()" class="px-3.5 py-2 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-vial-circle-check text-amber-300"></i> Uji Simulasi Multi-Kampus
-                </button>
+                <a href="{{ route('demo') }}" class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition" title="Buka Halaman Simulasi / Uji Coba Sidang">
+                    <i class="fa-solid fa-flask-vial text-amber-100"></i> Ruang Demo & Simulasi
+                </a>
             </div>
         </div>
 
@@ -175,17 +189,30 @@
                     $nodeUuid = $d->uuid ?? $meta['uuid'];
                     $nodeName = $d->device_name ?? $meta['default_name'];
                     $t = optional($d)->telemetryLive;
-                    $pga = $t ? number_format($t->gempa_g_force ?? 0.02, 2) : '0.02';
-                    $fireText = ($t && $t->api_detected) ? 'TERBAKAR' : 'AMAN';
-                    $gasPpm = $t ? ($t->gas_ppm ?? 45) : 45;
-                    $gasText = ($t && ($t->gas_status === 'DANGER' || $gasPpm > 400)) ? 'BOCOR' : 'SAFE';
-                    $waterVal = ($t && $t->flood_detected) ? '3.4 cm' : '0.0 cm';
-                    $isDanger = ($t && $t->global_status === 'DANGER');
-                    $isOnline = $d && $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInMinutes(now()) <= 30;
+                    $isOnline = $d && $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
+                    
+                    if ($isOnline && $t) {
+                        $pga = number_format($t->gempa_g_force ?? 0.00, 2) . ' G';
+                        $fireText = $t->api_detected ? 'TERBAKAR' : 'AMAN';
+                        $gasPpm = $t->gas_ppm ?? 0;
+                        $gasText = ($t->gas_status === 'DANGER' || $gasPpm >= 600) ? 'BOCOR' : 'SAFE';
+                        $waterVal = $t->flood_detected ? '3.2 cm' : '0.0 cm';
+                        $isDanger = ($t->global_status === 'DANGER' || $t->gempa_status === 'DANGER' || $t->api_detected || $t->gas_status === 'DANGER' || $t->flood_detected);
+                        $statusText = $isDanger ? 'DANGER' : 'NORMAL';
+                        $dotClass = 'sensor-dot-ok';
+                    } else {
+                        $pga = '-- G';
+                        $fireText = 'OFFLINE';
+                        $gasText = '-- PPM';
+                        $waterVal = '-- cm';
+                        $isDanger = false;
+                        $statusText = 'OFFLINE';
+                        $dotClass = 'sensor-dot-off';
+                    }
                 @endphp
 
                 <!-- KAMPUS {{ $i }} CARD -->
-                <div id="cardStationNode{{ $i }}" onclick="selectStation('{{ $nodeUuid }}')" class="station-card-btn {{ $i === 1 ? 'selected' : '' }} cursor-pointer bg-white rounded-3xl p-4 soft-card-shadow border-2 {{ $i === 1 ? 'border-sage-600' : 'border-transparent hover:border-slate-300' }} flex flex-col justify-between space-y-3 relative overflow-hidden transition-all">
+                <div id="cardStationNode{{ $i }}" onclick="selectStation('{{ $nodeUuid }}')" class="station-card-btn {{ $i === 1 ? 'selected' : '' }} cursor-pointer bg-white rounded-3xl p-4 soft-card-shadow border-2 {{ $i === 1 ? 'border-sage-600' : 'border-transparent hover:border-slate-300' }} flex flex-col justify-between space-y-3 relative overflow-hidden transition-all {{ !$isOnline ? 'opacity-85' : '' }}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-1.5">
                             <div class="w-6 h-6 rounded-lg {{ $i === 1 ? 'bg-sage-100 text-sage-700' : 'bg-slate-100 text-slate-700' }} flex items-center justify-center text-[10px] font-bold">
@@ -196,8 +223,8 @@
                                 <h3 class="text-xs font-bold text-slate-800 leading-tight truncate max-w-[110px]" title="{{ $nodeName }}">{{ $nodeName }}</h3>
                             </div>
                         </div>
-                        <span id="badgeNode{{ $i }}" class="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold {{ $isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500' }}">
-                            {{ $isOnline ? 'ONLINE' : 'ACTIVE' }}
+                        <span id="badgeNode{{ $i }}" class="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold {{ $isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200' }}">
+                            {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
                         </span>
                     </div>
 
@@ -205,64 +232,54 @@
                     <div class="space-y-1 text-[11px] pt-1 border-t border-slate-100 font-mono">
                         <div id="rowNode{{ $i }}Quake" class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Quake" class="sensor-dot-ok" title="Sensor MPU-6050 Terhubung"></span>
+                                <span id="dotNode{{ $i }}Quake" class="{{ $dotClass }}" title="Sensor MPU-6050"></span>
                                 <i class="fa-solid fa-house-crack text-sky-600 w-3 text-center"></i> Gempa
                             </span>
-                            <span id="s{{ $i }}QuakeVal" class="font-bold text-slate-700">{{ $pga }} G</span>
+                            <span id="s{{ $i }}QuakeVal" class="font-bold text-slate-700">{{ $pga }}</span>
                         </div>
                         <div id="rowNode{{ $i }}Fire" class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Fire" class="sensor-dot-ok" title="Sensor Flame Terhubung"></span>
+                                <span id="dotNode{{ $i }}Fire" class="{{ $dotClass }}" title="Sensor Flame"></span>
                                 <i class="fa-solid fa-fire text-rose-500 w-3 text-center"></i> Api
                             </span>
-                            <span id="s{{ $i }}FireVal" class="font-bold {{ $fireText === 'TERBAKAR' ? 'text-rose-600' : 'text-emerald-600' }}">{{ $fireText }}</span>
+                            <span id="s{{ $i }}FireVal" class="font-bold {{ $fireText === 'TERBAKAR' ? 'text-rose-600' : ($fireText === 'AMAN' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $fireText }}</span>
                         </div>
                         <div id="rowNode{{ $i }}Gas" class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Gas" class="sensor-dot-ok" title="Sensor MQ-2 Gas Terhubung"></span>
+                                <span id="dotNode{{ $i }}Gas" class="{{ $dotClass }}" title="Sensor MQ-2 Gas"></span>
                                 <i class="fa-solid fa-smog text-amber-500 w-3 text-center"></i> Gas
                             </span>
-                            <span id="s{{ $i }}GasVal" class="font-bold {{ $gasText === 'BOCOR' ? 'text-rose-600' : 'text-emerald-600' }}">{{ $gasText }}</span>
+                            <span id="s{{ $i }}GasVal" class="font-bold {{ $gasText === 'BOCOR' ? 'text-rose-600' : ($gasText === 'SAFE' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $gasText }}</span>
                         </div>
                         <div id="rowNode{{ $i }}Water" class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Water" class="sensor-dot-ok" title="Sensor Water Level Terhubung"></span>
+                                <span id="dotNode{{ $i }}Water" class="{{ $dotClass }}" title="Sensor Water Level"></span>
                                 <i class="fa-solid fa-water text-cyan-600 w-3 text-center"></i> Air
                             </span>
                             <span id="s{{ $i }}WaterVal" class="font-bold text-slate-700">{{ $waterVal }}</span>
                         </div>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px]">
-                        <span id="statusNode{{ $i }}" class="font-bold {{ $isDanger ? 'text-rose-700 bg-rose-100 px-2 py-0.5 rounded animate-pulse' : 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded' }}">
-                            {{ $isDanger ? 'DANGER' : 'NORMAL' }}
-                        </span>
-                        <span id="s{{ $i }}FocusLabel" class="{{ $i === 1 ? 'text-sage-700 font-bold flex items-center gap-1' : 'text-slate-400 font-medium' }}">
-                            @if($i === 1)
-                                <span class="w-1.5 h-1.5 rounded-full bg-sage-600 animate-ping"></span> Fokus
-                            @else
-                                Pilih
-                            @endif
-                        </span>
                     </div>
                 </div>
             @endfor
         </div>
     </div>
 
-    <!-- ROW 2: 3 DETAILED METRICS CARDS -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- ROW 2: 4 DETAILED METRICS CARDS (MPU-6050, FLAME DO, MQ-2 DO, WATER LEVEL A0) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
-        <!-- CARD 1: GEMPA BUMI -->
-        <div class="lg:col-span-3 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 1: GEMPA BUMI (MPU-6050 I2C) -->
+        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
                         <i class="fa-solid fa-house-crack"></i>
                     </div>
-                    <h3 class="text-sm font-bold text-slate-800">Gempa Bumi</h3>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Gempa Bumi</h3>
+                        <span class="text-[9px] font-mono text-slate-400">MPU-6050 (I2C)</span>
+                    </div>
                 </div>
-                <span id="quakeHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">READY</span>
+                <span id="quakeHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
             <!-- Wave sparkline container -->
@@ -272,98 +289,118 @@
 
             <div>
                 <div class="flex items-baseline space-x-2">
-                    <span class="text-2xl font-black text-slate-800 font-mono" id="quakePgaValue">0.04</span>
+                    <span class="text-2xl font-black text-slate-800 font-mono" id="quakePgaValue">--</span>
                     <span class="text-xs font-bold text-slate-400">G</span>
-                    <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded ml-auto" id="quakeStatusPill">NORMAL &uarr;</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1" id="quakeStatusLabel">Guncangan tenang / aman</p>
             </div>
         </div>
 
-        <!-- CARD 2: API & GAS BERBAHAYA (MQ-2) -->
-        <div class="lg:col-span-3 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
+        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
+                    <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
                         <i class="fa-solid fa-fire"></i>
                     </div>
-                    <h3 class="text-sm font-bold text-slate-800">Api & Gas (MQ2)</h3>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Deteksi Api</h3>
+                        <span class="text-[9px] font-mono text-slate-400">Flame (Digital DO)</span>
+                    </div>
                 </div>
-                <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">READY</span>
+                <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
-            <div class="h-14 w-full flex items-center">
-                <svg class="w-full h-12" viewBox="0 0 100 30" preserveAspectRatio="none">
-                    <path d="M0,15 Q30,28 60,10 T100,24" fill="none" stroke="#4e9381" stroke-width="2.5" />
-                </svg>
+            <!-- Flame status dynamic icon & indicator -->
+            <div class="h-14 w-full flex items-center justify-center">
+                <div id="fireVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
+                    <i id="fireVisualIcon" class="fa-solid fa-fire text-slate-300 text-xl transition-all"></i>
+                    <span id="fireVisualText" class="text-xs font-bold text-slate-400">Sensor Siaga</span>
+                </div>
             </div>
 
             <div>
                 <div class="flex items-baseline space-x-2">
-                    <span class="text-xl font-black text-slate-800" id="fireStatusDisplay">AMAN</span>
-                    <span class="text-xs font-bold text-slate-400">/ Gas OK</span>
-                    <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded ml-auto" id="firePill">SAFE &darr;</span>
+                    <span class="text-xl font-black text-slate-800 font-mono" id="fireStatusDisplay">OFFLINE</span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-1" id="fireDesc">Inframerah & asap tidak terbaca</p>
+                <p class="text-[11px] text-slate-400 mt-1" id="fireDesc">Pantauan inframerah api</p>
             </div>
         </div>
 
-        <!-- CARD 3: WATER DEPTH LEVEL -->
-        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-3">
+        <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
+        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
+                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
+                        <i class="fa-solid fa-smog"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Gas & Asap</h3>
+                        <span class="text-[9px] font-mono text-slate-400">MQ-2 (Digital DO)</span>
+                    </div>
+                </div>
+                <span id="gasHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+            </div>
+
+            <!-- Gas status dynamic icon & indicator -->
+            <div class="h-14 w-full flex items-center justify-center">
+                <div id="gasVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
+                    <i id="gasVisualIcon" class="fa-solid fa-cloud-bolt text-slate-300 text-xl transition-all"></i>
+                    <span id="gasVisualText" class="text-xs font-bold text-slate-400">Normal / Aman</span>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-baseline space-x-2">
+                    <span class="text-xl font-black text-slate-800 font-mono" id="gasStatusDisplay">OFFLINE</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1" id="gasDesc">Ambang batas gas mudah terbakar & asap</p>
+            </div>
+        </div>
+
+        <!-- CARD 4: KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
+        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
                         <i class="fa-solid fa-water"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-800">Water Depth Level (Sensor Banjir A0)</h3>
+                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Ketinggian Air</h3>
+                        <span class="text-[9px] font-mono text-slate-400">Water Depth (ADC A0)</span>
                     </div>
                 </div>
-                <span class="text-xs font-semibold text-slate-500">Batas Bahaya: 2.5 cm</span>
+                <!-- Badge OFFLINE global hanya tampil jika SEMUA 5 node offline -->
+                <span id="waterHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
-            <!-- Perbandingan Ketinggian Air 5 Kampus Universitas (Real-time) -->
-            <div class="flex items-end justify-between h-20 pt-2 px-2 gap-3">
-                <!-- Kampus 1 -->
-                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-001')" title="Kampus 1 Rektorat">
-                    <div id="ringBarK1" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <div id="barKampus1" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
+            <!-- 5 Tabung Silinder Vertikal Kampus K1 - K5 (Multi-Node) -->
+            <div class="h-20 w-full flex items-end justify-between px-1 gap-2 pt-2">
+                @for($k = 1; $k <= 5; $k++)
+                @php
+                    $devK = $devices->get($k - 1);
+                    $isKOnline = $devK && $devK->last_seen && \Carbon\Carbon::parse($devK->last_seen)->diffInSeconds(now()) <= 30;
+                @endphp
+                <div class="flex flex-col items-center gap-1 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-00{{ $k }}')" title="Kampus {{ $k }}">
+                    <div id="ringBarK{{ $k }}" class="w-full max-w-[32px] bg-slate-100 rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden ring-1 ring-slate-200 transition-all">
+                        <!-- Tanda Status Offline / Error per Tabung -->
+                        <span id="offBadgeK{{ $k }}" class="text-[8px] font-mono font-bold text-slate-400 text-center block pt-1 {{ $isKOnline ? 'hidden' : '' }}" title="Node Offline">OFF</span>
+                        <div class="w-full flex items-end flex-1">
+                            <div id="barKampus{{ $k }}" class="w-full bg-slate-300 rounded-full h-[6%] transition-all duration-500"></div>
+                        </div>
                     </div>
-                    <span id="labelBarK1" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K1</span>
+                    <span id="labelBarK{{ $k }}" class="text-[10px] font-bold text-slate-400 font-mono">K{{ $k }}</span>
                 </div>
-                <!-- Kampus 2 -->
-                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-002')" title="Kampus 2 FKIP">
-                    <div id="ringBarK2" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <div id="barKampus2" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
-                    </div>
-                    <span id="labelBarK2" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K2</span>
-                </div>
-                <!-- Kampus 3 -->
-                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-003')" title="Kampus 3 Teknik">
-                    <div id="ringBarK3" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <div id="barKampus3" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
-                    </div>
-                    <span id="labelBarK3" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K3</span>
-                </div>
-                <!-- Kampus 4 -->
-                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-004')" title="Kampus 4 Ekonomi">
-                    <div id="ringBarK4" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <div id="barKampus4" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
-                    </div>
-                    <span id="labelBarK4" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K4</span>
-                </div>
-                <!-- Kampus 5 -->
-                <div class="flex flex-col items-center gap-1.5 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-005')" title="Kampus 5 FIK/Kesehatan">
-                    <div id="ringBarK5" class="w-full max-w-[36px] bg-slate-100 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <div id="barKampus5" class="w-full bg-emerald-600 rounded-full h-[5%] transition-all duration-500"></div>
-                    </div>
-                    <span id="labelBarK5" class="text-[11px] font-bold text-slate-600 font-mono group-hover:text-sage-700">K5</span>
-                </div>
+                @endfor
             </div>
 
-            <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
-                <span class="text-slate-500">Level Saat Ini: <strong id="floodDepthValue" class="text-slate-800 font-mono">0.0</strong> cm / 4.0 cm</span>
-                <span id="floodPill" class="text-xs font-bold text-emerald-600">SURUT / AMAN</span>
+            <div>
+                <div class="flex items-baseline space-x-1">
+                    <span class="text-2xl font-black text-slate-800 font-mono" id="floodDepthValue">--</span>
+                    <span class="text-xs font-bold text-slate-400">cm</span>
+                    <span class="text-[10px] text-slate-400 font-mono ml-auto">Batas: 2.5 cm</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1" id="floodDesc">Sensor genangan air di lokasi terpilih</p>
             </div>
         </div>
 
@@ -421,8 +458,7 @@
                 @endforelse
             </div>
 
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                <span>Sinkronisasi otomatis</span>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-end text-[11px] text-slate-400">
                 <span class="font-semibold text-slate-700">{{ $recentIncidents->count() }} Rekaman Terbaru</span>
             </div>
         </div>
@@ -448,8 +484,7 @@
                 <div id="gisMap" class="h-full w-full"></div>
             </div>
 
-            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot text-rose-500"></i> UNP Kediri & Sekitarnya</span>
+            <div class="flex items-center justify-end text-[11px] text-slate-500 pt-1">
                 <span class="font-semibold text-sage-700 font-mono">{{ $totalDevices }} Node Terhubung</span>
             </div>
         </div>
@@ -490,51 +525,6 @@
     </div>
 </div>
 
-<!-- MODAL: SIMULATOR BENCANA MULTI-KAMPUS -->
-<div id="simModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-    <div class="bg-white max-w-md w-full rounded-3xl p-6 soft-card-shadow border border-slate-100 relative">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-vial-circle-check text-sage-600"></i> Simulator Pengujian Sensor
-            </h3>
-            <button onclick="closeSimModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-        </div>
-        <p class="text-xs text-slate-500 mb-4">Simulasikan event telemetri untuk pengujian respon sistem dan sirine darurat.</p>
-
-        <div class="space-y-2.5 text-xs font-semibold">
-            <button onclick="simulateEvent('safe')" class="w-full p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 flex items-center justify-between border border-emerald-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-circle-check"></i> Kondisi Normal (Aman)</span>
-                <span class="text-[10px] font-mono">Reset</span>
-            </button>
-
-            <button onclick="simulateEvent('quake')" class="w-full p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 flex items-center justify-between border border-sky-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-house-crack"></i> Gempa Bumi Signifikan (0.92G)</span>
-                <span class="text-[10px] font-mono text-rose-600">DANGER</span>
-            </button>
-
-            <button onclick="simulateEvent('fire_gas')" class="w-full p-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-800 flex items-center justify-between border border-rose-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-fire"></i> Kebakaran & Gas Berbahaya</span>
-                <span class="text-[10px] font-mono text-rose-600">DANGER</span>
-            </button>
-
-            <button onclick="simulateEvent('multi_danger')" class="w-full p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-800 flex items-center justify-between border border-purple-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> Multi-Bencana: Kampus 3 (Api) & Kampus 5 (Banjir)</span>
-                <span class="text-[10px] font-mono text-purple-700 font-bold">2 LOKASI BAHAYA</span>
-            </button>
-
-            <button onclick="simulateEvent('flood')" class="w-full p-3 rounded-2xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 flex items-center justify-between border border-cyan-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-water"></i> Genangan Banjir (3.4 cm)</span>
-                <span class="text-[10px] font-mono text-cyan-800">DANGER</span>
-            </button>
-
-            <button onclick="simulateEvent('degraded')" class="w-full p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 flex items-center justify-between border border-amber-200 transition">
-                <span class="flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> Kabel Sensor MPU Lepas</span>
-                <span class="text-[10px] font-mono text-amber-700">FAULT-TOLERANT</span>
-            </button>
-        </div>
-    </div>
-</div>
-
 @endsection
 
 @push('scripts')
@@ -542,19 +532,29 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-    // 1. TOP-LEVEL DATA HOISTING (PREVENT TDZ)
+    // 1. TOP-LEVEL DATA HOISTING
     var campusData = {
-        'SIMBANA-NODE-001': { name: 'Kampus 1 Rektorat & Lab IoT', lat: -7.8105, lng: 112.0165, quake: '0.04', fire: 'AMAN', gas: 'SAFE', flood: '0.0', desc: 'UNP Kediri Kampus 1' },
-        'SIMBANA-NODE-002': { name: 'Kampus 2 FKIP & Pascasarjana', lat: -7.8150, lng: 112.0200, quake: '0.02', fire: 'AMAN', gas: 'SAFE', flood: '0.0', desc: 'UNP Kediri Kampus 2' },
-        'SIMBANA-NODE-003': { name: 'Kampus 3 Fakultas Teknik', lat: -7.8080, lng: 112.0120, quake: '0.03', fire: 'AMAN', gas: 'SAFE', flood: '0.0', desc: 'UNP Kediri Kampus 3' },
-        'SIMBANA-NODE-004': { name: 'Kampus 4 Fakultas Ekonomi & Bisnis', lat: -7.8200, lng: 112.0250, quake: '0.02', fire: 'AMAN', gas: 'SAFE', flood: '0.0', desc: 'UNP Kediri Kampus 4' },
-        'SIMBANA-NODE-005': { name: 'Kampus 5 FIK/FIKS Ilmu Kesehatan', lat: -7.8080, lng: 112.0210, quake: '0.01', fire: 'AMAN', gas: 'SAFE', flood: '0.0', desc: 'UNP Kediri Kampus 5' }
+        @foreach($devices as $idx => $d)
+        @php
+            $isNodeOnline = $d && $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
+            $t = optional($d)->telemetryLive;
+        @endphp
+        '{{ $d->uuid }}': {
+            name: '{{ addslashes($d->device_name) }}',
+            lat: {{ $d->latitude ?: -7.8105 }},
+            lng: {{ $d->longitude ?: 112.0165 }},
+            is_online: {{ $isNodeOnline ? 'true' : 'false' }},
+            quake: '{{ ($isNodeOnline && $t) ? number_format($t->gempa_g_force, 2) : "--" }}',
+            fire: '{{ ($isNodeOnline && $t) ? ($t->api_detected ? "TERBAKAR" : "AMAN") : "OFFLINE" }}',
+            gas: '{{ ($isNodeOnline && $t) ? (($t->gas_status === "DANGER" || $t->gas_ppm >= 600) ? "BOCOR" : "SAFE") : "--" }}',
+            flood: '{{ ($isNodeOnline && $t) ? ($t->flood_detected ? "3.2" : "0.0") : "--" }}',
+            desc: '{{ addslashes($d->location_name) }}'
+        }{{ !$loop->last ? ',' : '' }}
+        @endforeach
     };
-    var selectedStationId = 'SIMBANA-NODE-001';
+    var selectedStationId = '{{ $devices->first()->uuid ?? "SIMBANA-NODE-001" }}';
 
     // 2. MODAL CONTROLS
-    function triggerSimModal() { document.getElementById('simModal').classList.remove('hidden'); }
-    function closeSimModal() { document.getElementById('simModal').classList.add('hidden'); }
     function openClaimModal() { document.getElementById('claimModal').classList.remove('hidden'); }
     function closeClaimModal() { document.getElementById('claimModal').classList.add('hidden'); }
 
@@ -565,10 +565,13 @@
         alert('Perintah Mute Buzzer dikirim ke sistem. Sirine fisik dinonaktifkan.');
     }
 
-    // 3. LEAFLET GIS INITIALIZATION (Esri World StreetMap & OSM HOT - 100% Free No API Key)
+    // 3. LEAFLET GIS INITIALIZATION (Esri World StreetMap - 100% Free No API Key)
     var map;
+    var mapMarkers = {};
     try {
-        map = L.map('gisMap', { zoomControl: false }).setView([-7.8105, 112.0165], 14);
+        var firstLat = {{ $devices->first()->latitude ?? -7.8105 }};
+        var firstLng = {{ $devices->first()->longitude ?? 112.0165 }};
+        map = L.map('gisMap', { zoomControl: false }).setView([firstLat, firstLng], 14);
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: '&copy; Esri &mdash; Sources: Esri, USGS, NOAA'
         }).addTo(map);
@@ -583,9 +586,10 @@
 
         Object.keys(campusData).forEach(function(uuid) {
             var c = campusData[uuid];
-            L.marker([c.lat, c.lng], { icon: createMapPin('#3d7c6c') })
+            var marker = L.marker([c.lat, c.lng], { icon: createMapPin('#3d7c6c') })
                 .addTo(map)
-                .bindPopup(`<b>${c.name}</b><br><span style="font-size:11px; color:#64748b;">${uuid} &bull; Online</span>`);
+                .bindPopup(`<b>${c.name}</b><br><span style="font-size:11px; color:#64748b;">${uuid}</span>`);
+            mapMarkers[uuid] = marker;
         });
     } catch(e) {
         console.warn('Map initialization failed:', e);
@@ -602,7 +606,7 @@
                 data: {
                     labels: ['', '', '', '', '', '', '', '', '', ''],
                     datasets: [{
-                        data: [0.03, 0.04, 0.03, 0.05, 0.04, 0.03, 0.04, 0.04, 0.03, 0.04],
+                        data: [0.01, 0.02, 0.01, 0.02, 0.01, 0.02, 0.01, 0.02, 0.01, 0.02],
                         borderColor: '#4e9381',
                         borderWidth: 2.5,
                         tension: 0.4,
@@ -624,11 +628,24 @@
 
             setInterval(function() {
                 if (!seismicChart) return;
+                var info = campusData[selectedStationId];
+                var isOnline = info && info.is_online;
                 var data = seismicChart.data.datasets[0].data;
-                var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.04;
-                var val = Math.max(0.01, base + (Math.random() * 0.04 - 0.02));
-                data.shift();
-                data.push(val);
+
+                if (!isOnline) {
+                    // Jika node offline, garis sensor datar 0 (sensor mati / tidak ada sinyal)
+                    data.shift();
+                    data.push(0);
+                    seismicChart.data.datasets[0].borderColor = '#94a3b8';
+                    seismicChart.data.datasets[0].backgroundColor = 'rgba(148, 163, 184, 0.08)';
+                } else {
+                    var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.02;
+                    var val = Math.max(0.00, base + (Math.random() * 0.02 - 0.01));
+                    data.shift();
+                    data.push(val);
+                    seismicChart.data.datasets[0].borderColor = '#4e9381';
+                    seismicChart.data.datasets[0].backgroundColor = 'rgba(78, 147, 129, 0.12)';
+                }
                 seismicChart.update('none');
             }, 1000);
         }
@@ -644,17 +661,14 @@
         for (var i = 1; i <= 5; i++) {
             var id = 'SIMBANA-NODE-00' + i;
             var card = document.getElementById('cardStationNode' + i);
-            var label = document.getElementById('s' + i + 'FocusLabel');
 
-            if (card && label) {
+            if (card) {
                 if (id === nodeId || i === nodeIndex) {
                     card.classList.add('selected');
                     if (!card.classList.contains('station-danger-alert')) {
                         card.classList.add('border-sage-600');
                         card.classList.remove('border-transparent');
                     }
-                    label.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-sage-600 animate-ping"></span> Fokus';
-                    label.className = 'text-sage-700 font-bold flex items-center gap-1';
 
                     if (isAutoDanger) {
                         try {
@@ -667,8 +681,6 @@
                         card.classList.remove('border-sage-600');
                         card.classList.add('border-transparent');
                     }
-                    label.innerHTML = 'Pilih';
-                    label.className = 'text-slate-400 font-medium';
                 }
             }
         }
@@ -676,110 +688,104 @@
         // Synchronize Row 2 Detailed Metrics
         try {
             var info = campusData[nodeId] || campusData['SIMBANA-NODE-00' + nodeIndex];
+            var isOnline = info ? info.is_online : false;
+
             var qElem = document.getElementById('s' + nodeIndex + 'QuakeVal');
             var fElem = document.getElementById('s' + nodeIndex + 'FireVal');
             var gElem = document.getElementById('s' + nodeIndex + 'GasVal');
             var wElem = document.getElementById('s' + nodeIndex + 'WaterVal');
 
-            var qText = qElem ? qElem.textContent.replace(' G', '').split(' ')[0] : '0.02';
-            var fText = fElem ? fElem.textContent.split(' ')[0] : 'AMAN';
-            var gText = gElem ? gElem.textContent.split(' ')[0] : 'SAFE';
-            var wText = wElem ? wElem.textContent.replace(' cm', '').split(' ')[0] : '0.0';
+            var qText = qElem ? qElem.textContent.replace(' G', '').trim() : '--';
+            var fText = fElem ? fElem.textContent.trim() : 'OFFLINE';
+            var gText = gElem ? gElem.textContent.trim() : '--';
+            var wText = wElem ? wElem.textContent.replace(' cm', '').trim() : '--';
 
             // Card 1: Gempa
             var quakePga = document.getElementById('quakePgaValue');
-            if (quakePga) quakePga.textContent = qText;
+            if (quakePga) quakePga.textContent = isOnline ? qText : '--';
             var quakeLabel = document.getElementById('quakeStatusLabel');
-            if (quakeLabel && info) quakeLabel.textContent = info.name;
-            var quakePill = document.getElementById('quakeStatusPill');
-            if (quakePill) {
-                var pgaFloat = parseFloat(qText) || 0;
-                if (pgaFloat >= 0.70) {
-                    quakePill.textContent = 'DANGER ↑';
-                    quakePill.className = 'text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded ml-auto animate-pulse';
-                } else if (pgaFloat >= 0.30) {
-                    quakePill.textContent = 'WARNING ↑';
-                    quakePill.className = 'text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded ml-auto';
-                } else {
-                    quakePill.textContent = 'NORMAL ↑';
-                    quakePill.className = 'text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded ml-auto';
-                }
+            if (quakeLabel && info) quakeLabel.textContent = isOnline ? ('Sensor MPU aktif di ' + info.name) : ('Node terputus (' + info.name + ')');
+            var quakeHealth = document.getElementById('quakeHealthBadge');
+            if (quakeHealth) {
+                quakeHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
+                quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
             }
 
-            // Card 2: Api & Gas
+            // Card 2: Deteksi Api
             var fireDisp = document.getElementById('fireStatusDisplay');
-            if (fireDisp) fireDisp.textContent = fText;
+            if (fireDisp) fireDisp.textContent = isOnline ? fText : 'OFFLINE';
             var fireDesc = document.getElementById('fireDesc');
-            var firePill = document.getElementById('firePill');
-            var isFireDanger = fText.includes('API') || fText.includes('TERBAKAR') || fText.includes('BAHAYA') || gText.includes('BOCOR') || gText.includes('HIGH');
+            var fireHealth = document.getElementById('fireHealthBadge');
+            var fireWrapper = document.getElementById('fireVisualWrapper');
+            var fireIcon = document.getElementById('fireVisualIcon');
+            var fireText = document.getElementById('fireVisualText');
 
-            if (isFireDanger) {
-                if (fireDesc && info) fireDesc.textContent = 'Bahaya api aktif / gas bocor di ' + info.name;
-                if (firePill) {
-                    firePill.textContent = 'DANGER ↓';
-                    firePill.className = 'text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded ml-auto animate-pulse';
-                }
+            if (fireHealth) {
+                fireHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
+                fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
+            }
+
+            if (!isOnline) {
+                if (fireDesc && info) fireDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
+                if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
+                if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-slate-300 text-xl transition-all';
+                if (fireText) { fireText.textContent = 'Sensor Offline'; fireText.className = 'text-xs font-bold text-slate-400'; }
             } else {
-                if (fireDesc && info) fireDesc.textContent = 'Inframerah & asap tidak terbaca (' + (info ? info.name : '') + ')';
-                if (firePill) {
-                    firePill.textContent = 'SAFE ↓';
-                    firePill.className = 'text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded ml-auto';
-                }
-            }
-
-            // Helper to update all 5 campus water bars live
-            function updateAllCampusWaterBars() {
-                for (var k = 1; k <= 5; k++) {
-                    var wElemNode = document.getElementById('s' + k + 'WaterVal');
-                    var wValText = wElemNode ? wElemNode.textContent.replace(' cm', '').split(' ')[0] : '0.0';
-                    var valFloat = parseFloat(wValText) || 0;
-                    var barK = document.getElementById('barKampus' + k);
-                    var ringK = document.getElementById('ringBarK1');
-                    var ringElem = document.getElementById('ringBarK' + k);
-                    var labelK = document.getElementById('labelBarK' + k);
-
-                    if (barK) {
-                        var pct = Math.min(100, Math.max(6, (valFloat / 4.0) * 100));
-                        barK.style.height = pct + '%';
-
-                        if (valFloat >= 2.5) {
-                            barK.className = 'w-full bg-rose-600 rounded-full transition-all duration-500 shadow-sm';
-                            if (ringElem) ringElem.className = 'w-full max-w-[36px] bg-rose-50 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
-                            if (labelK) labelK.className = 'text-[11px] font-bold text-rose-600 font-mono';
-                        } else if (valFloat >= 2.0) {
-                            barK.className = 'w-full bg-amber-500 rounded-full transition-all duration-500';
-                            if (ringElem) ringElem.className = 'w-full max-w-[36px] bg-amber-50 rounded-full h-16 flex items-end p-0.5 overflow-hidden ring-2 ring-amber-400/50';
-                            if (labelK) labelK.className = 'text-[11px] font-bold text-amber-600 font-mono';
-                        } else {
-                            barK.className = 'w-full bg-emerald-600 rounded-full transition-all duration-500';
-                            if (ringElem) {
-                                var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
-                                ringElem.className = 'w-full max-w-[36px] ' + (isSel ? 'bg-sage-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-16 flex items-end p-0.5 overflow-hidden transition-all';
-                            }
-                            if (labelK) labelK.className = 'text-[11px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
-                        }
-                    }
-                }
-            }
-            updateAllCampusWaterBars();
-
-            // Card 3: Selected Station Water Depth Text
-            var waterDisp = document.getElementById('floodDepthValue');
-            if (waterDisp) waterDisp.textContent = wText;
-            var waterFloat = parseFloat(wText) || 0;
-            var waterPill = document.getElementById('floodPill');
-
-            if (waterPill) {
-                if (waterFloat >= 2.5) {
-                    waterPill.textContent = 'BANJIR / DANGER';
-                    waterPill.className = 'text-xs font-bold text-rose-600 animate-pulse';
-                } else if (waterFloat >= 2.0) {
-                    waterPill.textContent = 'WASPADA';
-                    waterPill.className = 'text-xs font-bold text-amber-600';
+                var isFireDanger = fText.includes('API') || fText.includes('TERBAKAR') || fText.includes('BAHAYA');
+                if (isFireDanger) {
+                    if (fireDesc && info) fireDesc.textContent = 'Peringatan nyala api aktif di ' + info.name;
+                    if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
+                    if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-rose-600 text-xl transition-all animate-bounce';
+                    if (fireText) { fireText.textContent = 'TERBAKAR / API'; fireText.className = 'text-xs font-bold text-rose-600'; }
                 } else {
-                    waterPill.textContent = 'SURUT / AMAN';
-                    waterPill.className = 'text-xs font-bold text-emerald-600';
+                    if (fireDesc && info) fireDesc.textContent = 'Pantauan inframerah aman di ' + info.name;
+                    if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-100';
+                    if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-emerald-500 text-xl transition-all';
+                    if (fireText) { fireText.textContent = 'Kondisi Aman'; fireText.className = 'text-xs font-bold text-emerald-700'; }
                 }
+            }
+
+            // Card 3: Deteksi Gas & Asap (MQ-2 DO)
+            var gasDisp = document.getElementById('gasStatusDisplay');
+            if (gasDisp) gasDisp.textContent = isOnline ? (gText.includes('BOCOR') ? 'PEKAT' : 'NORMAL') : 'OFFLINE';
+            var gasDesc = document.getElementById('gasDesc');
+            var gasHealth = document.getElementById('gasHealthBadge');
+            var gasWrapper = document.getElementById('gasVisualWrapper');
+            var gasIcon = document.getElementById('gasVisualIcon');
+            var gasText = document.getElementById('gasVisualText');
+
+            if (gasHealth) {
+                gasHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
+                gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
+            }
+
+            if (!isOnline) {
+                if (gasDesc && info) gasDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
+                if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
+                if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-slate-300 text-xl transition-all';
+                if (gasText) { gasText.textContent = 'Sensor Offline'; gasText.className = 'text-xs font-bold text-slate-400'; }
+            } else {
+                var isGasDanger = gText.includes('BOCOR') || gText.includes('PEKAT') || gText.includes('HIGH') || gText.includes('BAHAYA');
+                if (isGasDanger) {
+                    if (gasDesc && info) gasDesc.textContent = 'Gas mudah terbakar / asap terdeteksi di ' + info.name;
+                    if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 animate-pulse';
+                    if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-amber-600 text-xl transition-all animate-bounce';
+                    if (gasText) { gasText.textContent = 'GAS BOCOR / PEKAT'; gasText.className = 'text-xs font-bold text-amber-700'; }
+                } else {
+                    if (gasDesc && info) gasDesc.textContent = 'Kadar udara normal di ' + info.name;
+                    if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-100';
+                    if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-emerald-500 text-xl transition-all';
+                    if (gasText) { gasText.textContent = 'Udara Aman'; gasText.className = 'text-xs font-bold text-emerald-700'; }
+                }
+            }
+
+            // Card 4: Selected Station Water Depth Text
+            var waterDisp = document.getElementById('floodDepthValue');
+            if (waterDisp) waterDisp.textContent = isOnline ? wText : '--';
+            var floodDesc = document.getElementById('floodDesc');
+
+            if (floodDesc && info) {
+                floodDesc.textContent = isOnline ? ('Sensor genangan air aktif di ' + info.name) : ('Node terputus (' + info.name + ')');
             }
 
             // Map Pan
@@ -791,200 +797,254 @@
         }
     }
 
-    // 6. AUTO-FOCUS ENGINE FOR DANGER ALERTS
-    function autoFocusDangerStation(activeDangerNodeIds) {
-        if (!activeDangerNodeIds || activeDangerNodeIds.length === 0) return;
-        var primaryDangerId = activeDangerNodeIds[0];
-        selectStation(primaryDangerId, true);
+    // Helper to update all 5 campus water bars live
+    function updateAllCampusWaterBars() {
+        var anyOnline = false;
 
-        var bannerDesc = document.getElementById('dangerAlarmDesc');
-        if (bannerDesc && activeDangerNodeIds.length > 1) {
-            var switcherHtml = '<div class="mt-2 flex items-center gap-1.5 flex-wrap"><span class="text-[11px] font-bold text-rose-900">Pilih Lokasi Bahaya:</span>';
-            activeDangerNodeIds.forEach(function(id) {
-                var cName = campusData[id] ? campusData[id].name.split(' ')[0] + ' ' + campusData[id].name.split(' ')[1] : id;
-                var isActive = (id === primaryDangerId);
-                switcherHtml += `<button onclick="selectStation('${id}', true)" class="px-2 py-0.5 rounded text-[10px] font-bold ${isActive ? 'bg-rose-700 text-white shadow-sm' : 'bg-rose-200 text-rose-800 hover:bg-rose-300'} transition">${cName}</button>`;
-            });
-            switcherHtml += '</div>';
-            bannerDesc.innerHTML += switcherHtml;
+        for (var k = 1; k <= 5; k++) {
+            var infoK = campusData['SIMBANA-NODE-00' + k];
+            var isKOnline = infoK ? infoK.is_online : false;
+            if (isKOnline) anyOnline = true;
+
+            var wElemNode = document.getElementById('s' + k + 'WaterVal');
+            var wValText = wElemNode ? wElemNode.textContent.replace(' cm', '').trim() : '--';
+            var valFloat = isKOnline ? (parseFloat(wValText) || 0) : 0;
+            var barK = document.getElementById('barKampus' + k);
+            var ringElem = document.getElementById('ringBarK' + k);
+            var labelK = document.getElementById('labelBarK' + k);
+            var offBadge = document.getElementById('offBadgeK' + k);
+
+            if (barK) {
+                if (!isKOnline) {
+                    barK.style.height = '6%';
+                    barK.className = 'w-full bg-slate-300 rounded-full transition-all duration-500';
+                    if (offBadge) offBadge.classList.remove('hidden');
+                    if (ringElem) {
+                        var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
+                        ringElem.className = 'w-full max-w-[32px] bg-slate-50 ' + (isSel ? 'ring-2 ring-sage-500' : 'ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden transition-all opacity-70';
+                    }
+                    if (labelK) labelK.className = 'text-[10px] font-bold text-slate-400 font-mono';
+                } else {
+                    if (offBadge) offBadge.classList.add('hidden');
+                    var pct = Math.min(100, Math.max(8, (valFloat / 4.0) * 100));
+                    barK.style.height = pct + '%';
+
+                    if (valFloat >= 2.5) {
+                        barK.className = 'w-full bg-rose-600 rounded-full transition-all duration-500 shadow-sm';
+                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-rose-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
+                        if (labelK) labelK.className = 'text-[10px] font-bold text-rose-600 font-mono';
+                    } else if (valFloat >= 2.0) {
+                        barK.className = 'w-full bg-amber-500 rounded-full transition-all duration-500';
+                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-amber-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-amber-400/50';
+                        if (labelK) labelK.className = 'text-[10px] font-bold text-amber-600 font-mono';
+                    } else {
+                        barK.className = 'w-full bg-sky-500 rounded-full transition-all duration-500';
+                        if (ringElem) {
+                            var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
+                            ringElem.className = 'w-full max-w-[32px] ' + (isSel ? 'bg-sky-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden transition-all';
+                        }
+                        if (labelK) labelK.className = 'text-[10px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
+                    }
+                }
+            }
+        }
+
+        // Badge OFFLINE di header Card 4 hanya muncul jika SEMUA 5 node offline
+        var waterBadge = document.getElementById('waterHealthBadge');
+        if (waterBadge) {
+            if (anyOnline) {
+                waterBadge.classList.add('hidden');
+            } else {
+                waterBadge.classList.remove('hidden');
+                waterBadge.textContent = 'OFFLINE';
+            }
         }
     }
 
-    // 7. SIMULATOR MULTI-HAZARD
-    function simulateEvent(type) {
-        closeSimModal();
-        var banner = document.getElementById('dangerAlarmBanner');
-        var bannerDesc = document.getElementById('dangerAlarmDesc');
+    // 6. REAL-TIME AJAX POLLING ENGINE (Setiap 2.5 Detik Menarik Data Riil Database & Hardware ESP8266)
+    var activeDangerNodes = [];
 
-        // Reset all 5 campus cards
-        for (var i = 1; i <= 5; i++) {
-            var c = document.getElementById('cardStationNode' + i);
-            if (c) c.classList.remove('station-danger-alert');
-            var st = document.getElementById('statusNode' + i);
-            if (st) {
-                st.innerHTML = 'NORMAL';
-                st.className = 'font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded';
-            }
-            ['Quake', 'Fire', 'Gas', 'Water'].forEach(function(s) {
-                var row = document.getElementById('rowNode' + i + s);
-                if (row) row.classList.remove('sensor-row-danger');
-            });
-        }
+    function pollRealtimeTelemetry() {
+        fetch('/api/v1/telemetry/live-all')
+            .then(function(res) {
+                if (!res.ok) throw new Error('Network response not OK');
+                return res.json();
+            })
+            .then(function(result) {
+                if (!result.success || !result.devices) return;
 
-        if (type === 'safe') {
-            banner.classList.add('hidden');
-            document.getElementById('s1QuakeVal').innerHTML = '0.04 G';
-            document.getElementById('s3FireVal').innerHTML = 'AMAN';
-            document.getElementById('s3GasVal').innerHTML = 'SAFE';
-            document.getElementById('s5WaterVal').innerHTML = '0.0 cm';
+                var dangerList = [];
+                var onlineCount = 0;
 
-            campusData['SIMBANA-NODE-001'].quake = '0.04';
-            campusData['SIMBANA-NODE-003'].fire = 'AMAN';
-            campusData['SIMBANA-NODE-005'].flood = '0.0';
+                result.devices.forEach(function(dev, idx) {
+                    var nodeIndex = idx + 1;
+                    var t = dev.telemetry;
+                    var isOnline = dev.is_online;
 
-            for (var i = 1; i <= 5; i++) {
-                ['Quake', 'Fire', 'Gas', 'Water'].forEach(function(s) {
-                    var d = document.getElementById('dotNode' + i + s);
-                    if (d) { d.className = 'sensor-dot-ok'; }
+                    if (isOnline) onlineCount++;
+
+                    // Update memory object
+                    if (campusData[dev.uuid]) {
+                        campusData[dev.uuid].is_online = isOnline;
+                        if (isOnline && t) {
+                            campusData[dev.uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(2) : '0.00';
+                            campusData[dev.uuid].fire = t.api_detected ? 'TERBAKAR' : 'AMAN';
+                            campusData[dev.uuid].gas = (t.gas_status === 'DANGER' || t.gas_ppm >= 600) ? 'BOCOR' : 'SAFE';
+                            campusData[dev.uuid].flood = (t.flood_depth_cm !== undefined) ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0');
+                        } else {
+                            campusData[dev.uuid].quake = '--';
+                            campusData[dev.uuid].fire = 'OFFLINE';
+                            campusData[dev.uuid].gas = '--';
+                            campusData[dev.uuid].flood = '--';
+                        }
+                    }
+
+                    // Update DOM Node Elements
+                    var qVal = document.getElementById('s' + nodeIndex + 'QuakeVal');
+                    if (qVal) qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(2) : '0.00') + ' G' : '-- G';
+
+                    var fVal = document.getElementById('s' + nodeIndex + 'FireVal');
+                    if (fVal) {
+                        if (isOnline && t) {
+                            fVal.textContent = t.api_detected ? 'TERBAKAR' : 'AMAN';
+                            fVal.className = 'font-bold ' + (t.api_detected ? 'text-rose-600' : 'text-emerald-600');
+                        } else {
+                            fVal.textContent = 'OFFLINE';
+                            fVal.className = 'font-bold text-slate-400 font-mono';
+                        }
+                    }
+
+                    var gVal = document.getElementById('s' + nodeIndex + 'GasVal');
+                    if (gVal) {
+                        if (isOnline && t) {
+                            var isGasDanger = (t.gas_status === 'DANGER' || t.gas_ppm >= 600);
+                            gVal.textContent = isGasDanger ? 'BOCOR' : 'SAFE';
+                            gVal.className = 'font-bold ' + (isGasDanger ? 'text-rose-600' : 'text-emerald-600');
+                        } else {
+                            gVal.textContent = '-- PPM';
+                            gVal.className = 'font-bold text-slate-400 font-mono';
+                        }
+                    }
+
+                    var wVal = document.getElementById('s' + nodeIndex + 'WaterVal');
+                    if (wVal) {
+                        if (isOnline && t) {
+                            var floodDepth = (t.flood_depth_cm !== undefined ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0'));
+                            wVal.textContent = floodDepth + ' cm';
+                        } else {
+                            wVal.textContent = '-- cm';
+                        }
+                    }
+
+                    // Sensor health dots
+                    var dotQ = document.getElementById('dotNode' + nodeIndex + 'Quake');
+                    if (dotQ) dotQ.className = isOnline && t ? (t.sensor_mpu_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+
+                    var dotF = document.getElementById('dotNode' + nodeIndex + 'Fire');
+                    if (dotF) dotF.className = isOnline && t ? (t.sensor_flame_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+
+                    var dotG = document.getElementById('dotNode' + nodeIndex + 'Gas');
+                    if (dotG) dotG.className = isOnline && t ? (t.sensor_mq2_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+
+                    var dotW = document.getElementById('dotNode' + nodeIndex + 'Water');
+                    if (dotW) dotW.className = isOnline && t ? (t.sensor_flood_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+
+                    // Node Card Status & Highlights
+                    var card = document.getElementById('cardStationNode' + nodeIndex);
+                    var st = document.getElementById('statusNode' + nodeIndex);
+
+                    if (isOnline && t) {
+                        var isGasDanger = (t.gas_status === 'DANGER' || t.gas_ppm >= 600);
+                        var isDanger = (t.global_status === 'DANGER' || t.gempa_status === 'DANGER' || t.api_detected || isGasDanger || t.flood_detected);
+
+                        if (isDanger) {
+                            dangerList.push(dev.uuid);
+                            if (card) card.classList.add('station-danger-alert');
+                            if (st) {
+                                st.textContent = 'DANGER';
+                                st.className = 'font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded animate-pulse';
+                            }
+                        } else {
+                            if (card) card.classList.remove('station-danger-alert');
+                            if (st) {
+                                st.textContent = 'NORMAL';
+                                st.className = 'font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded';
+                            }
+                        }
+                    } else {
+                        if (card) card.classList.remove('station-danger-alert');
+                        if (st) {
+                            st.textContent = 'OFFLINE';
+                            st.className = 'font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded font-mono';
+                        }
+                    }
+
+                    // Online Badge
+                    var badge = document.getElementById('badgeNode' + nodeIndex);
+                    if (badge) {
+                        badge.textContent = isOnline ? 'ONLINE' : 'OFFLINE';
+                        badge.className = 'px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200');
+                    }
                 });
-            }
 
-            document.getElementById('activeStationAlertPill').textContent = '0 Status Bahaya';
-            document.getElementById('activeStationAlertPill').className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold font-mono';
-            selectStation('SIMBANA-NODE-001');
+                // Update Header Online Count Pill
+                var onlinePill = document.getElementById('headerOnlinePill');
+                if (onlinePill) {
+                    onlinePill.textContent = result.devices.length + ' Node Terpasang (' + onlineCount + ' Aktif)';
+                    onlinePill.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold font-mono border ' + (onlineCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200');
+                }
 
-        } else if (type === 'quake') {
-            bannerDesc.textContent = 'Guncangan Gempa Bumi 0.92G melampaui batas aman di Kampus 1 (Rektorat & Lab IoT)!';
-            banner.classList.remove('hidden');
+                // Update Danger Pill
+                var pill = document.getElementById('activeStationAlertPill');
+                if (pill) {
+                    if (dangerList.length > 0) {
+                        pill.textContent = dangerList.length + ' Status Bahaya!';
+                        pill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold border border-rose-300 animate-pulse font-mono';
+                    } else {
+                        pill.textContent = '0 Status Bahaya';
+                        pill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold font-mono';
+                    }
+                }
 
-            var card1 = document.getElementById('cardStationNode1');
-            if (card1) card1.classList.add('station-danger-alert');
+                // Danger Alarm Banner
+                var alarmBanner = document.getElementById('dangerAlarmBanner');
+                var alarmDesc = document.getElementById('dangerAlarmDesc');
+                if (alarmBanner && alarmDesc) {
+                    if (dangerList.length > 0) {
+                        alarmDesc.textContent = 'Peringatan Bencana Riil terdeteksi pada ' + dangerList.join(', ') + '!';
+                        alarmBanner.classList.remove('hidden');
+                    } else {
+                        alarmBanner.classList.add('hidden');
+                    }
+                }
 
-            var st = document.getElementById('statusNode1');
-            if (st) {
-                st.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> GEMPA BUMI';
-                st.className = 'font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded animate-pulse';
-            }
+                // Refresh focused view & water bars
+                selectStation(selectedStationId);
+                updateAllCampusWaterBars();
 
-            var quakeRow = document.getElementById('rowNode1Quake');
-            if (quakeRow) quakeRow.classList.add('sensor-row-danger');
-
-            var quakeVal = document.getElementById('s1QuakeVal');
-            if (quakeVal) {
-                quakeVal.innerHTML = '0.92 G <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">BAHAYA</span>';
-            }
-
-            campusData['SIMBANA-NODE-001'].quake = '0.92';
-            document.getElementById('activeStationAlertPill').textContent = 'KAMPUS 1: BAHAYA GEMPA!';
-            document.getElementById('activeStationAlertPill').className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold font-mono border border-rose-300 animate-pulse';
-            autoFocusDangerStation(['SIMBANA-NODE-001']);
-
-        } else if (type === 'fire_gas') {
-            bannerDesc.textContent = 'Kobaran Api Aktif & Kebocoran Gas terdeteksi di Kampus 3 (Fakultas Teknik)!';
-            banner.classList.remove('hidden');
-
-            var card3 = document.getElementById('cardStationNode3');
-            if (card3) card3.classList.add('station-danger-alert');
-
-            var st3 = document.getElementById('statusNode3');
-            if (st3) {
-                st3.innerHTML = '<i class="fa-solid fa-fire mr-1"></i> KEBAKARAN';
-                st3.className = 'font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded animate-pulse';
-            }
-
-            var fireRow = document.getElementById('rowNode3Fire');
-            if (fireRow) fireRow.classList.add('sensor-row-danger');
-            var gasRow = document.getElementById('rowNode3Gas');
-            if (gasRow) gasRow.classList.add('sensor-row-danger');
-
-            var fireVal = document.getElementById('s3FireVal');
-            if (fireVal) fireVal.innerHTML = 'TERBAKAR <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">API!</span>';
-            var gasVal = document.getElementById('s3GasVal');
-            if (gasVal) gasVal.innerHTML = 'GAS BOCOR <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">HIGH</span>';
-
-            campusData['SIMBANA-NODE-003'].fire = 'TERBAKAR';
-            document.getElementById('activeStationAlertPill').textContent = 'KAMPUS 3: KEBAKARAN!';
-            document.getElementById('activeStationAlertPill').className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold font-mono border border-rose-300 animate-pulse';
-            autoFocusDangerStation(['SIMBANA-NODE-003']);
-
-        } else if (type === 'multi_danger') {
-            bannerDesc.innerHTML = 'Peringatan Multi-Bencana: Kebakaran di Kampus 3 & Banjir di Kampus 5!';
-            banner.classList.remove('hidden');
-
-            // Kampus 3 (Fire)
-            var card3 = document.getElementById('cardStationNode3');
-            if (card3) card3.classList.add('station-danger-alert');
-            var st3 = document.getElementById('statusNode3');
-            if (st3) {
-                st3.innerHTML = '<i class="fa-solid fa-fire mr-1"></i> KEBAKARAN';
-                st3.className = 'font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded animate-pulse';
-            }
-            var fireRow = document.getElementById('rowNode3Fire');
-            if (fireRow) fireRow.classList.add('sensor-row-danger');
-            var fireVal = document.getElementById('s3FireVal');
-            if (fireVal) fireVal.innerHTML = 'TERBAKAR <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">API!</span>';
-
-            // Kampus 5 (Flood)
-            var card5 = document.getElementById('cardStationNode5');
-            if (card5) card5.classList.add('station-danger-alert');
-            var st5 = document.getElementById('statusNode5');
-            if (st5) {
-                st5.innerHTML = '<i class="fa-solid fa-water mr-1"></i> BANJIR AIR';
-                st5.className = 'font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded animate-pulse';
-            }
-            var waterRow5 = document.getElementById('rowNode5Water');
-            if (waterRow5) waterRow5.classList.add('sensor-row-danger');
-            var waterVal5 = document.getElementById('s5WaterVal');
-            if (waterVal5) waterVal5.innerHTML = '3.8 cm <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">BANJIR!</span>';
-
-            campusData['SIMBANA-NODE-003'].fire = 'TERBAKAR';
-            campusData['SIMBANA-NODE-005'].flood = '3.8';
-
-            document.getElementById('activeStationAlertPill').textContent = '2 KAMPUS BAHAYA!';
-            document.getElementById('activeStationAlertPill').className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold font-mono border border-rose-300 animate-pulse';
-
-            autoFocusDangerStation(['SIMBANA-NODE-003', 'SIMBANA-NODE-005']);
-
-        } else if (type === 'flood') {
-            bannerDesc.textContent = 'Genangan Air Melampaui Batas (3.4 cm) di Kampus 5 (FIK/Kesehatan)!';
-            banner.classList.remove('hidden');
-
-            var card5 = document.getElementById('cardStationNode5');
-            if (card5) card5.classList.add('station-danger-alert');
-            var st5 = document.getElementById('statusNode5');
-            if (st5) {
-                st5.innerHTML = '<i class="fa-solid fa-water mr-1"></i> BANJIR AIR';
-                st5.className = 'font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded animate-pulse';
-            }
-            var waterRow = document.getElementById('rowNode5Water');
-            if (waterRow) waterRow.classList.add('sensor-row-danger');
-            var waterVal = document.getElementById('s5WaterVal');
-            if (waterVal) waterVal.innerHTML = '3.4 cm <span class="text-[9px] px-1 py-0.2 rounded bg-rose-600 text-white font-bold ml-1">BANJIR!</span>';
-
-            campusData['SIMBANA-NODE-005'].flood = '3.4';
-            document.getElementById('activeStationAlertPill').textContent = 'KAMPUS 5: BAHAYA BANJIR!';
-            document.getElementById('activeStationAlertPill').className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold font-mono border border-rose-300 animate-pulse';
-            autoFocusDangerStation(['SIMBANA-NODE-005']);
-
-        } else if (type === 'degraded') {
-            bannerDesc.textContent = 'Peringatan: Jalur I2C Sensor MPU-6050 di Kampus 2 Terputus (Mode Toleransi Kerusakan Aktif)';
-            banner.classList.remove('hidden');
-
-            var dot = document.getElementById('dotNode2Quake');
-            if (dot) {
-                dot.className = 'sensor-dot-err';
-                dot.title = 'Sensor MPU-6050 Terputus!';
-            }
-            var quakeVal = document.getElementById('s2QuakeVal');
-            if (quakeVal) quakeVal.innerHTML = '<span class="text-rose-500 font-bold">ERROR</span>';
-
-            var st2 = document.getElementById('statusNode2');
-            if (st2) {
-                st2.innerHTML = 'DEGRADED';
-                st2.className = 'font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded';
-            }
-            selectStation('SIMBANA-NODE-002');
-        }
+                var livePulse = document.getElementById('liveStatusText');
+                if (livePulse) {
+                    var now = new Date();
+                    var timeStr = String(now.getHours()).padStart(2, '0') + ':' + 
+                                  String(now.getMinutes()).padStart(2, '0') + ':' + 
+                                  String(now.getSeconds()).padStart(2, '0');
+                    livePulse.textContent = 'Live Synced (' + timeStr + ')';
+                }
+            })
+            .catch(function(err) {
+                console.warn('Realtime polling err:', err);
+                var livePulse = document.getElementById('liveStatusText');
+                if (livePulse) livePulse.textContent = 'Offline / Reconnecting...';
+            });
     }
+
+    // Jalankan polling otomatis tiap 2.5 detik
+    setInterval(pollRealtimeTelemetry, 2500);
+
+    // Initial sync
+    document.addEventListener('DOMContentLoaded', function() {
+        selectStation(selectedStationId);
+        updateAllCampusWaterBars();
+    });
 </script>
 @endpush
