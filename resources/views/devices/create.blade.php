@@ -2,7 +2,7 @@
 
 @section('title', 'Klaim / Registrasi Node - SIMBANA')
 @section('page-title', 'Registrasi Node Baru')
-@section('page-subtitle', 'Daftarkan modul hardware ESP8266 ke sistem monitoring kampus.')
+@section('page-subtitle', 'Daftarkan modul hardware ESP8266 ke sistem monitoring EWS.')
 
 @section('content')
 <div class="space-y-6">
@@ -36,7 +36,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Nama Perangkat <span class="text-rose-500">*</span></label>
-                        <input type="text" name="device_name" value="{{ old('device_name') }}" placeholder="Contoh: SIMBANA Node Kampus 1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
+                        <input type="text" name="device_name" value="{{ old('device_name') }}" placeholder="Contoh: SIMBANA Node Ruang Server" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
                         @error('device_name') <span class="text-rose-500 text-[10px]">{{ $message }}</span> @enderror
                     </div>
 
@@ -50,7 +50,7 @@
 
                     <div>
                         <label class="block font-semibold text-slate-700 mb-1">Nama Gedung / Lokasi <span class="text-rose-500">*</span></label>
-                        <input type="text" name="location_name" value="{{ old('location_name') }}" placeholder="Contoh: Gedung Rektorat Kampus 1" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
+                        <input type="text" name="location_name" value="{{ old('location_name') }}" placeholder="Contoh: Gedung A / Area Gudang" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
                         @error('location_name') <span class="text-rose-500 text-[10px]">{{ $message }}</span> @enderror
                     </div>
 

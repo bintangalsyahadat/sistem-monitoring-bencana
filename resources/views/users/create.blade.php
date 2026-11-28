@@ -48,7 +48,7 @@
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Peran (Role) <span class="text-rose-500">*</span></label>
                     <select name="role" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none font-semibold">
-                        <option value="user" {{ old('role') === 'user' ? 'selected' : '' }}>User / Teknisi Kampus</option>
+                        <option value="user" {{ old('role') === 'user' ? 'selected' : '' }}>User / Operator</option>
                         <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Administrator</option>
                     </select>
                 </div>

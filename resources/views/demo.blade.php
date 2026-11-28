@@ -135,32 +135,26 @@
 
     <!-- ROW 1: 5-CAMPUS SIMULTANEOUS MONITORING MATRIX -->
     <div class="space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-                <div class="flex items-center space-x-2">
-                    <h2 class="text-xl font-bold text-slate-800">Monitoring 5 Kampus Universitas</h2>
-                    <span id="headerOnlinePill" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 font-bold font-mono border">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center flex-wrap gap-2">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800">Monitoring 5 Kampus Universitas</h2>
+                    <span id="headerOnlinePill" class="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 font-bold font-mono border">
                         5 Node Terpasang (5 Aktif)
                     </span>
-                    <span id="activeStationAlertPill" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold font-mono">
+                    <span id="activeStationAlertPill" class="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold font-mono">
                         0 Status Bahaya
                     </span>
                 </div>
-                <p class="text-xs text-slate-400 mt-0.5">Seluruh 5 kampus dipantau serentak dalam 1 layar. Klik salah satu kampus untuk memfokuskan telemetri dan peta GIS.</p>
+                <p class="text-xs text-slate-400 mt-1">Seluruh 5 kampus dipantau serentak dalam 1 layar. Klik salah satu kampus untuk memfokuskan telemetri dan peta GIS.</p>
             </div>
 
-            <span class="text-[10px] text-slate-400 font-mono hidden sm:inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-full border border-slate-200">
-                <span class="flex items-center gap-1"><span class="sensor-dot-ok"></span> Online</span>
-                <span class="flex items-center gap-1"><span class="sensor-dot-off"></span> Offline</span>
-                <span class="flex items-center gap-1"><span class="sensor-dot-err"></span> Error</span>
-            </span>
-
             <!-- Global Action Controls -->
-            <div class="flex items-center space-x-2">
-                <a href="{{ route('dashboard') }}" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('dashboard') }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-[11px] sm:text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-arrow-left text-slate-500"></i> Kembali ke Data Riil
                 </a>
-                <button onclick="triggerSimModal()" class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition animate-pulse" title="Buka Panel Skenario Simulasi">
+                <button onclick="triggerSimModal()" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] sm:text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition animate-pulse" title="Buka Panel Skenario Simulasi">
                     <i class="fa-solid fa-vial-circle-check text-white"></i> Panel Skenario Simulasi
                 </button>
             </div>
@@ -248,11 +242,11 @@
         </div>
     </div>
 
-    <!-- ROW 2: 4 DETAILED METRICS CARDS (MPU-6050, FLAME DO, MQ-2 DO, WATER LEVEL A0) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- ROW 2: 4 DETAILED METRICS CARDS (GEMPA | API + GAS STACKED | KETINGGIAN AIR WIDE) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
 
-        <!-- CARD 1: GEMPA BUMI (MPU-6050 I2C) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 1 (3 COLS): GEMPA BUMI (MPU-6050 I2C) -->
+        <div class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
@@ -267,8 +261,8 @@
             </div>
 
             <!-- Wave sparkline container -->
-            <div class="h-14 w-full flex items-center relative">
-                <canvas id="seismicChart" class="w-full h-12"></canvas>
+            <div class="h-24 w-full flex items-center relative my-auto">
+                <canvas id="seismicChart" class="w-full h-20"></canvas>
             </div>
 
             <div>
@@ -280,109 +274,106 @@
             </div>
         </div>
 
-        <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-fire"></i>
+        <!-- STACKED COLUMN (3 COLS): DETEKSI API + GAS & ASAP -->
+        <div class="md:col-span-1 lg:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
+
+            <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
+            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 leading-tight">Deteksi Api</h3>
+                            <span class="text-[9px] font-mono text-slate-400">Flame (Digital DO)</span>
+                        </div>
                     </div>
+                    <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Deteksi Api</h3>
-                        <span class="text-[9px] font-mono text-slate-400">Flame (Digital DO)</span>
+                        <span class="text-lg font-black text-slate-800 font-mono block leading-none" id="fireStatusDisplay">OFFLINE</span>
+                        <p class="text-[10px] text-slate-400 mt-1" id="fireDesc">Pantauan inframerah api</p>
+                    </div>
+                    <div id="fireVisualWrapper" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-100 flex-shrink-0">
+                        <i id="fireVisualIcon" class="fa-solid fa-fire text-slate-300 text-base transition-all"></i>
+                        <span id="fireVisualText" class="text-[11px] font-bold text-slate-400">Sensor Siaga</span>
                     </div>
                 </div>
-                <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
-            <!-- Flame status dynamic icon & indicator -->
-            <div class="h-14 w-full flex items-center justify-center">
-                <div id="fireVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
-                    <i id="fireVisualIcon" class="fa-solid fa-fire text-slate-300 text-xl transition-all"></i>
-                    <span id="fireVisualText" class="text-xs font-bold text-slate-400">Sensor Siaga</span>
+            <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
+            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-smog"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 leading-tight">Gas & Asap</h3>
+                            <span class="text-[9px] font-mono text-slate-400">MQ-2 (Digital DO)</span>
+                        </div>
+                    </div>
+                    <span id="gasHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-lg font-black text-slate-800 font-mono block leading-none" id="gasStatusDisplay">OFFLINE</span>
+                        <p class="text-[10px] text-slate-400 mt-1" id="gasDesc">Ambang batas gas & asap</p>
+                    </div>
+                    <div id="gasVisualWrapper" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-100 flex-shrink-0">
+                        <i id="gasVisualIcon" class="fa-solid fa-cloud-bolt text-slate-300 text-base transition-all"></i>
+                        <span id="gasVisualText" class="text-[11px] font-bold text-slate-400">Normal / Aman</span>
+                    </div>
                 </div>
             </div>
 
-            <div>
-                <div class="flex items-baseline space-x-2">
-                    <span class="text-xl font-black text-slate-800 font-mono" id="fireStatusDisplay">OFFLINE</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1" id="fireDesc">Pantauan inframerah api</p>
-            </div>
         </div>
 
-        <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 4 (6 COLS - CARD PANJANG): KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
+        <div class="md:col-span-2 lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
             <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-smog"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Gas & Asap</h3>
-                        <span class="text-[9px] font-mono text-slate-400">MQ-2 (Digital DO)</span>
-                    </div>
-                </div>
-                <span id="gasHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
-            </div>
-
-            <!-- Gas status dynamic icon & indicator -->
-            <div class="h-14 w-full flex items-center justify-center">
-                <div id="gasVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
-                    <i id="gasVisualIcon" class="fa-solid fa-cloud-bolt text-slate-300 text-xl transition-all"></i>
-                    <span id="gasVisualText" class="text-xs font-bold text-slate-400">Normal / Aman</span>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex items-baseline space-x-2">
-                    <span class="text-xl font-black text-slate-800 font-mono" id="gasStatusDisplay">OFFLINE</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1" id="gasDesc">Ambang batas gas mudah terbakar & asap</p>
-            </div>
-        </div>
-
-        <!-- CARD 4: KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base font-bold">
                         <i class="fa-solid fa-water"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-800 leading-tight">Ketinggian Air</h3>
-                        <span class="text-[9px] font-mono text-slate-400">Water Depth (ADC A0)</span>
+                        <span class="text-[10px] font-mono text-slate-400">Water Depth (ADC A0)</span>
                     </div>
                 </div>
                 <!-- Badge OFFLINE global hanya tampil jika SEMUA 5 node offline -->
-                <span id="waterHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+                <span id="waterHealthBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
-            <!-- 5 Tabung Silinder Vertikal Kampus K1 - K5 (Multi-Node) -->
-            <div class="h-20 w-full flex items-end justify-between px-1 gap-2 pt-2">
+            <!-- 5 Tabung Silinder Vertikal Kampus K1 - K5 (Lega & Tidak Mepet) -->
+            <div class="h-28 w-full flex items-end justify-evenly px-2 gap-4 pt-2 my-auto">
                 @for($k = 1; $k <= 5; $k++)
                 @php
                     $devK = $devices->get($k - 1);
                     $isKOnline = $devK && $devK->last_seen && \Carbon\Carbon::parse($devK->last_seen)->diffInSeconds(now()) <= 30;
                 @endphp
-                <div class="flex flex-col items-center gap-1 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-00{{ $k }}')" title="Kampus {{ $k }}">
-                    <div id="ringBarK{{ $k }}" class="w-full max-w-[32px] bg-slate-100 rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden ring-1 ring-slate-200 transition-all">
+                <div class="flex flex-col items-center gap-1.5 flex-1 max-w-[68px] cursor-pointer group" onclick="selectStation('SIMBANA-NODE-00{{ $k }}')" title="Kampus {{ $k }}">
+                    <div id="ringBarK{{ $k }}" class="w-full max-w-[44px] bg-slate-100 rounded-full h-20 flex flex-col justify-between p-1 relative overflow-hidden ring-1 ring-slate-200 transition-all">
                         <!-- Tanda Status Offline / Error per Tabung -->
-                        <span id="offBadgeK{{ $k }}" class="text-[8px] font-mono font-bold text-slate-400 text-center block pt-1 {{ $isKOnline ? 'hidden' : '' }}" title="Node Offline">OFF</span>
+                        <span id="offBadgeK{{ $k }}" class="text-[9px] font-mono font-bold text-slate-400 text-center block pt-1 {{ $isKOnline ? 'hidden' : '' }}" title="Node Offline">OFF</span>
                         <div class="w-full flex items-end flex-1">
                             <div id="barKampus{{ $k }}" class="w-full bg-slate-300 rounded-full h-[6%] transition-all duration-500"></div>
                         </div>
                     </div>
-                    <span id="labelBarK{{ $k }}" class="text-[10px] font-bold text-slate-400 font-mono">K{{ $k }}</span>
+                    <span id="labelBarK{{ $k }}" class="text-[11px] font-bold text-slate-400 font-mono">K{{ $k }}</span>
                 </div>
                 @endfor
             </div>
 
             <div>
-                <div class="flex items-baseline space-x-1">
+                <div class="flex items-baseline space-x-1.5">
                     <span class="text-2xl font-black text-slate-800 font-mono" id="floodDepthValue">--</span>
                     <span class="text-xs font-bold text-slate-400">cm</span>
-                    <span class="text-[10px] text-slate-400 font-mono ml-auto">Batas: 2.5 cm</span>
+                    <span class="text-[10px] text-slate-400 font-mono ml-auto">Batas Bahaya: 2.5 cm</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1" id="floodDesc">Sensor genangan air di lokasi terpilih</p>
             </div>
@@ -845,9 +836,9 @@
                     if (offBadge) offBadge.classList.remove('hidden');
                     if (ringElem) {
                         var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
-                        ringElem.className = 'w-full max-w-[32px] bg-slate-50 ' + (isSel ? 'ring-2 ring-sage-500' : 'ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden transition-all opacity-70';
+                        ringElem.className = 'w-full max-w-[44px] bg-slate-50 ' + (isSel ? 'ring-2 ring-sage-500' : 'ring-1 ring-slate-200') + ' rounded-full h-20 flex flex-col justify-between p-1 relative overflow-hidden transition-all opacity-75';
                     }
-                    if (labelK) labelK.className = 'text-[10px] font-bold text-slate-400 font-mono';
+                    if (labelK) labelK.className = 'text-[11px] font-bold text-slate-400 font-mono';
                 } else {
                     if (offBadge) offBadge.classList.add('hidden');
                     var pct = Math.min(100, Math.max(8, (valFloat / 4.0) * 100));
@@ -855,19 +846,19 @@
 
                     if (valFloat >= 2.5) {
                         barK.className = 'w-full bg-rose-600 rounded-full transition-all duration-500 shadow-sm';
-                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-rose-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
-                        if (labelK) labelK.className = 'text-[10px] font-bold text-rose-600 font-mono';
+                        if (ringElem) ringElem.className = 'w-full max-w-[44px] bg-rose-50 rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
+                        if (labelK) labelK.className = 'text-[11px] font-bold text-rose-600 font-mono';
                     } else if (valFloat >= 2.0) {
                         barK.className = 'w-full bg-amber-500 rounded-full transition-all duration-500';
-                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-amber-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-amber-400/50';
-                        if (labelK) labelK.className = 'text-[10px] font-bold text-amber-600 font-mono';
+                        if (ringElem) ringElem.className = 'w-full max-w-[44px] bg-amber-50 rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden ring-2 ring-amber-400/50';
+                        if (labelK) labelK.className = 'text-[11px] font-bold text-amber-600 font-mono';
                     } else {
                         barK.className = 'w-full bg-sky-500 rounded-full transition-all duration-500';
                         if (ringElem) {
                             var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
-                            ringElem.className = 'w-full max-w-[32px] ' + (isSel ? 'bg-sky-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden transition-all';
+                            ringElem.className = 'w-full max-w-[44px] ' + (isSel ? 'bg-sky-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden transition-all';
                         }
-                        if (labelK) labelK.className = 'text-[10px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
+                        if (labelK) labelK.className = 'text-[11px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
                     }
                 }
             }

@@ -16,7 +16,7 @@
 
         <div class="flex items-center space-x-3">
             <a href="{{ route('devices.create') }}" class="px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition soft-card-shadow">
-                <i class="fa-solid fa-plus text-amber-300"></i> Klaim / Registrasi Node
+                <i class="fa-solid fa-plus text-amber-300"></i> Tambahkan Node
             </a>
         </div>
     </div>
@@ -88,7 +88,7 @@
                 <p class="text-xs text-slate-400 max-w-sm mx-auto">Klaim perangkat ESP8266 SIMBANA Anda dengan memasukkan UUID yang tertera di stiker fisik modul.</p>
                 <div class="pt-2">
                     <a href="{{ route('devices.create') }}" class="px-4 py-2 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold inline-flex items-center gap-2">
-                        <i class="fa-solid fa-plus"></i> Klaim Perangkat Sekarang
+                        <i class="fa-solid fa-plus"></i> Tambahkan Node
                     </a>
                 </div>
             </div>

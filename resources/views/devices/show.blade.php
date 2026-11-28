@@ -416,7 +416,7 @@
 
         <form action="{{ route('devices.share', $device) }}" method="POST" class="flex gap-2 mb-4 text-xs">
             @csrf
-            <input type="email" name="email" placeholder="email.rekan@kampus.ac.id" required class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
+            <input type="email" name="email" placeholder="email.rekan@domain.com" required class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
             <select name="role" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 font-semibold focus:border-sage-500 focus:outline-none">
                 <option value="viewer">Viewer</option>
                 <option value="operator">Operator</option>

@@ -2,7 +2,7 @@
 
 @section('title', 'Pusat Komando Multi-Hazard - SIMBANA')
 @section('page-title', 'Pusat Komando EWS')
-@section('page-subtitle', 'Monitoring Terpadu 5 Kampus Universitas')
+@section('page-subtitle', 'Monitoring Terpadu Node EWS Anda')
 
 @push('styles')
 <!-- Leaflet CSS -->
@@ -94,7 +94,9 @@
 
 @section('content')
 @php
-    $devices = \App\Models\Device::with('telemetryLive')->orderBy('id', 'asc')->get();
+    $userId = auth()->id();
+    $devices = \App\Models\Device::accessibleBy($userId)->with('telemetryLive')->orderBy('id', 'asc')->get();
+    $deviceIds = $devices->pluck('id');
     $totalDevices = $devices->count();
     $onlineDevices = $devices->filter(function($d) {
         return $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
@@ -105,6 +107,7 @@
     })->count();
 
     $recentIncidents = \App\Models\IncidentLog::with('device')
+        ->whereIn('device_id', $deviceIds)
         ->orderBy('recorded_at', 'desc')
         ->limit(6)
         ->get();
@@ -133,63 +136,51 @@
 
 <div class="space-y-6">
 
-    <!-- ROW 1: 5-CAMPUS SIMULTANEOUS MONITORING MATRIX -->
+    <!-- ROW 1: DYNAMIC SAAS MULTI-NODE MONITORING MATRIX -->
     <div class="space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-                <div class="flex items-center space-x-2">
-                    <h2 class="text-xl font-bold text-slate-800">Monitoring 5 Kampus Universitas</h2>
-                    <span id="headerOnlinePill" class="text-xs px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} font-bold font-mono border">
-                        {{ $totalDevices }} Node Terpasang ({{ $onlineDevices }} Aktif)
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex items-center flex-wrap gap-2">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800">Monitoring Perangkat EWS</h2>
+                    <span id="headerOnlinePill" class="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200' }} font-bold font-mono border">
+                        {{ $totalDevices }} Node Terdaftar ({{ $onlineDevices }} Aktif)
                     </span>
-                    <span id="activeStationAlertPill" class="text-xs px-2.5 py-0.5 rounded-full {{ $dangerCount > 0 ? 'bg-rose-100 text-rose-700 font-bold border border-rose-300 animate-pulse' : 'bg-slate-100 text-slate-600 font-semibold' }} font-mono">
+                    <span id="activeStationAlertPill" class="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full {{ $dangerCount > 0 ? 'bg-rose-100 text-rose-700 font-bold border border-rose-300 animate-pulse' : 'bg-slate-100 text-slate-600 font-semibold' }} font-mono">
                         {{ $dangerCount }} Status Bahaya
                     </span>
                 </div>
-                <p class="text-xs text-slate-400 mt-0.5">Seluruh 5 kampus dipantau serentak dalam 1 layar. Klik salah satu kampus untuk memfokuskan telemetri dan peta GIS.</p>
+                <p class="text-xs text-slate-400 mt-1">Menampilkan perangkat milik Anda dan akses yang dibagikan. Klik salah satu node untuk memfokuskan telemetri dan peta GIS.</p>
             </div>
 
-            <span class="text-[10px] text-slate-400 font-mono hidden sm:inline-flex items-center gap-2 bg-white px-2.5 py-1 rounded-full border border-slate-200">
-                <span class="flex items-center gap-1"><span class="sensor-dot-ok"></span> Online</span>
-                <span class="flex items-center gap-1"><span class="sensor-dot-off"></span> Offline</span>
-                <span class="flex items-center gap-1"><span class="sensor-dot-err"></span> Error</span>
-            </span>
-
             <!-- Global Action Controls -->
-            <div class="flex items-center space-x-2">
-                <span id="livePulseIndicator" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="livePulseIndicator" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] sm:text-xs font-semibold border border-emerald-200">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span id="liveStatusText">Data Riil Terhubung</span>
                 </span>
-                <button onclick="openClaimModal()" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-plus text-sage-600"></i> Registrasi Node
-                </button>
-                <a href="{{ route('demo') }}" class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition" title="Buka Halaman Simulasi / Uji Coba Sidang">
+                @if($totalDevices > 0)
+                <a href="{{ route('devices.create') }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-[11px] sm:text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-plus text-sage-600"></i> Tambahkan Node
+                </a>
+                @endif
+                <a href="{{ route('demo') }}" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] sm:text-xs font-semibold soft-card-shadow flex items-center gap-1.5 transition" title="Buka Halaman Simulasi / Uji Coba Sidang">
                     <i class="fa-solid fa-flask-vial text-amber-100"></i> Ruang Demo & Simulasi
                 </a>
             </div>
         </div>
 
-        <!-- 5-Campus Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-            @php
-                $campusMeta = [
-                    1 => ['code' => 'K1', 'default_name' => 'Kampus 1 Rektorat', 'uuid' => 'SIMBANA-NODE-001'],
-                    2 => ['code' => 'K2', 'default_name' => 'Kampus 2 FKIP', 'uuid' => 'SIMBANA-NODE-002'],
-                    3 => ['code' => 'K3', 'default_name' => 'Kampus 3 Teknik', 'uuid' => 'SIMBANA-NODE-003'],
-                    4 => ['code' => 'K4', 'default_name' => 'Kampus 4 Ekonomi', 'uuid' => 'SIMBANA-NODE-004'],
-                    5 => ['code' => 'K5', 'default_name' => 'Kampus 5 FIK/FIKS', 'uuid' => 'SIMBANA-NODE-005'],
-                ];
-            @endphp
-
-            @for($i = 1; $i <= 5; $i++)
+        <!-- DYNAMIC MULTI-NODE GRID -->
+        @if($devices->isNotEmpty())
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+            @foreach($devices as $idx => $d)
                 @php
-                    $d = $devices->get($i - 1);
-                    $meta = $campusMeta[$i];
-                    $nodeUuid = $d->uuid ?? $meta['uuid'];
-                    $nodeName = $d->device_name ?? $meta['default_name'];
+                    $nodeNum = $idx + 1;
+                    $shortCode = 'N' . $nodeNum;
+                    $nodeUuid = $d->uuid;
+                    $nodeName = $d->device_name;
+                    $isOwner = ($d->owner_id === $userId);
                     $t = optional($d)->telemetryLive;
-                    $isOnline = $d && $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
+                    $isOnline = $d->last_seen && \Carbon\Carbon::parse($d->last_seen)->diffInSeconds(now()) <= 30;
                     
                     if ($isOnline && $t) {
                         $pga = number_format($t->gempa_g_force ?? 0.00, 2) . ' G';
@@ -198,7 +189,6 @@
                         $gasText = ($t->gas_status === 'DANGER' || $gasPpm >= 600) ? 'BOCOR' : 'SAFE';
                         $waterVal = $t->flood_detected ? '3.2 cm' : '0.0 cm';
                         $isDanger = ($t->global_status === 'DANGER' || $t->gempa_status === 'DANGER' || $t->api_detected || $t->gas_status === 'DANGER' || $t->flood_detected);
-                        $statusText = $isDanger ? 'DANGER' : 'NORMAL';
                         $dotClass = 'sensor-dot-ok';
                     } else {
                         $pga = '-- G';
@@ -206,69 +196,90 @@
                         $gasText = '-- PPM';
                         $waterVal = '-- cm';
                         $isDanger = false;
-                        $statusText = 'OFFLINE';
                         $dotClass = 'sensor-dot-off';
                     }
                 @endphp
 
-                <!-- KAMPUS {{ $i }} CARD -->
-                <div id="cardStationNode{{ $i }}" onclick="selectStation('{{ $nodeUuid }}')" class="station-card-btn {{ $i === 1 ? 'selected' : '' }} cursor-pointer bg-white rounded-3xl p-4 soft-card-shadow border-2 {{ $i === 1 ? 'border-sage-600' : 'border-transparent hover:border-slate-300' }} flex flex-col justify-between space-y-3 relative overflow-hidden transition-all {{ !$isOnline ? 'opacity-85' : '' }}">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center space-x-1.5">
-                            <div class="w-6 h-6 rounded-lg {{ $i === 1 ? 'bg-sage-100 text-sage-700' : 'bg-slate-100 text-slate-700' }} flex items-center justify-center text-[10px] font-bold">
-                                {{ $meta['code'] }}
+                <!-- NODE {{ $nodeNum }} CARD -->
+                <div id="cardStationNode-{{ $nodeUuid }}" data-uuid="{{ $nodeUuid }}" onclick="selectStation('{{ $nodeUuid }}')" class="station-card-btn {{ $idx === 0 ? 'selected' : '' }} {{ $isDanger ? 'station-danger-alert' : '' }} cursor-pointer bg-white rounded-3xl p-4 soft-card-shadow border-2 {{ $idx === 0 ? 'border-sage-600' : 'border-transparent hover:border-slate-300' }} flex flex-col justify-between space-y-3 relative overflow-hidden transition-all {{ !$isOnline ? 'opacity-85' : '' }}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center space-x-2 min-w-0">
+                            <div class="w-7 h-7 rounded-xl {{ $idx === 0 ? 'bg-sage-100 text-sage-700' : 'bg-slate-100 text-slate-700' }} flex items-center justify-center text-[10px] font-bold flex-shrink-0 font-mono">
+                                {{ $shortCode }}
                             </div>
-                            <div>
-                                <span class="text-[9px] font-mono text-slate-400 block leading-none">{{ $nodeUuid }}</span>
-                                <h3 class="text-xs font-bold text-slate-800 leading-tight truncate max-w-[110px]" title="{{ $nodeName }}">{{ $nodeName }}</h3>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[9px] font-mono text-slate-400 block leading-none truncate">{{ $nodeUuid }}</span>
+                                    <span class="text-[8px] font-semibold px-1.5 py-0.2 rounded-full {{ $isOwner ? 'bg-sage-50 text-sage-700' : 'bg-amber-50 text-amber-700' }}">
+                                        {{ $isOwner ? 'Milik Anda' : 'Shared' }}
+                                    </span>
+                                </div>
+                                <h3 class="text-xs font-bold text-slate-800 leading-tight truncate mt-0.5" title="{{ $nodeName }}">{{ $nodeName }}</h3>
                             </div>
                         </div>
-                        <span id="badgeNode{{ $i }}" class="px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold {{ $isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200' }}">
+                        <span id="badgeNode-{{ $nodeUuid }}" class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold flex-shrink-0 {{ $isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200' }}">
                             {{ $isOnline ? 'ONLINE' : 'OFFLINE' }}
                         </span>
                     </div>
 
                     <!-- 4 Micro Sensor Indicators -->
                     <div class="space-y-1 text-[11px] pt-1 border-t border-slate-100 font-mono">
-                        <div id="rowNode{{ $i }}Quake" class="flex items-center justify-between py-0.5 transition-all">
+                        <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Quake" class="{{ $dotClass }}" title="Sensor MPU-6050"></span>
+                                <span id="dotNodeQuake-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor MPU-6050"></span>
                                 <i class="fa-solid fa-house-crack text-sky-600 w-3 text-center"></i> Gempa
                             </span>
-                            <span id="s{{ $i }}QuakeVal" class="font-bold text-slate-700">{{ $pga }}</span>
+                            <span id="sQuakeVal-{{ $nodeUuid }}" class="font-bold text-slate-700">{{ $pga }}</span>
                         </div>
-                        <div id="rowNode{{ $i }}Fire" class="flex items-center justify-between py-0.5 transition-all">
+                        <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Fire" class="{{ $dotClass }}" title="Sensor Flame"></span>
+                                <span id="dotNodeFire-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor Flame"></span>
                                 <i class="fa-solid fa-fire text-rose-500 w-3 text-center"></i> Api
                             </span>
-                            <span id="s{{ $i }}FireVal" class="font-bold {{ $fireText === 'TERBAKAR' ? 'text-rose-600' : ($fireText === 'AMAN' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $fireText }}</span>
+                            <span id="sFireVal-{{ $nodeUuid }}" class="font-bold {{ $fireText === 'TERBAKAR' ? 'text-rose-600' : ($fireText === 'AMAN' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $fireText }}</span>
                         </div>
-                        <div id="rowNode{{ $i }}Gas" class="flex items-center justify-between py-0.5 transition-all">
+                        <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Gas" class="{{ $dotClass }}" title="Sensor MQ-2 Gas"></span>
+                                <span id="dotNodeGas-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor MQ-2 Gas"></span>
                                 <i class="fa-solid fa-smog text-amber-500 w-3 text-center"></i> Gas
                             </span>
-                            <span id="s{{ $i }}GasVal" class="font-bold {{ $gasText === 'BOCOR' ? 'text-rose-600' : ($gasText === 'SAFE' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $gasText }}</span>
+                            <span id="sGasVal-{{ $nodeUuid }}" class="font-bold {{ $gasText === 'BOCOR' ? 'text-rose-600' : ($gasText === 'SAFE' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $gasText }}</span>
                         </div>
-                        <div id="rowNode{{ $i }}Water" class="flex items-center justify-between py-0.5 transition-all">
+                        <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNode{{ $i }}Water" class="{{ $dotClass }}" title="Sensor Water Level"></span>
+                                <span id="dotNodeWater-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor Water Level"></span>
                                 <i class="fa-solid fa-water text-cyan-600 w-3 text-center"></i> Air
                             </span>
-                            <span id="s{{ $i }}WaterVal" class="font-bold text-slate-700">{{ $waterVal }}</span>
+                            <span id="sWaterVal-{{ $nodeUuid }}" class="font-bold text-slate-700">{{ $waterVal }}</span>
                         </div>
                     </div>
                 </div>
-            @endfor
+            @endforeach
         </div>
+        @else
+        <!-- SAAS EMPTY STATE (0 DEVICES) -->
+        <div class="bg-white rounded-3xl p-5 sm:p-7 soft-card-shadow border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5 sm:gap-4">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-sage-50 text-sage-600 flex items-center justify-center text-lg sm:text-xl flex-shrink-0">
+                    <i class="fa-solid fa-microchip"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-slate-800">Belum Ada Node EWS Terhubung</h3>
+                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Daftarkan perangkat ESP8266 milik Anda atau minta pemilik perangkat membagikan akses monitoring ke akun Anda.</p>
+                </div>
+            </div>
+            <a href="{{ route('devices.create') }}" class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold flex items-center gap-2 transition flex-shrink-0 shadow-sm">
+                <i class="fa-solid fa-plus"></i> Tambahkan Node
+            </a>
+        </div>
+        @endif
     </div>
 
-    <!-- ROW 2: 4 DETAILED METRICS CARDS (MPU-6050, FLAME DO, MQ-2 DO, WATER LEVEL A0) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- ROW 2: 4 DETAILED METRICS CARDS (GEMPA | API + GAS STACKED | KETINGGIAN AIR WIDE) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
 
-        <!-- CARD 1: GEMPA BUMI (MPU-6050 I2C) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 1 (3 COLS): GEMPA BUMI (MPU-6050 I2C) -->
+        <div class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
                     <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
@@ -279,12 +290,12 @@
                         <span class="text-[9px] font-mono text-slate-400">MPU-6050 (I2C)</span>
                     </div>
                 </div>
-                <span id="quakeHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+                <span id="quakeHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
             </div>
 
             <!-- Wave sparkline container -->
-            <div class="h-14 w-full flex items-center relative">
-                <canvas id="seismicChart" class="w-full h-12"></canvas>
+            <div class="h-24 w-full flex items-center relative my-auto">
+                <canvas id="seismicChart" class="w-full h-20"></canvas>
             </div>
 
             <div>
@@ -296,109 +307,118 @@
             </div>
         </div>
 
-        <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-fire"></i>
+        <!-- STACKED COLUMN (3 COLS): DETEKSI API + GAS & ASAP -->
+        <div class="md:col-span-1 lg:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
+
+            <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
+            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 leading-tight">Deteksi Api</h3>
+                            <span class="text-[9px] font-mono text-slate-400">Flame (Digital DO)</span>
+                        </div>
                     </div>
+                    <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Deteksi Api</h3>
-                        <span class="text-[9px] font-mono text-slate-400">Flame (Digital DO)</span>
+                        <span class="text-lg font-black text-slate-800 font-mono block leading-none" id="fireStatusDisplay">{{ $totalDevices === 0 ? '--' : 'OFFLINE' }}</span>
+                        <p class="text-[10px] text-slate-400 mt-1" id="fireDesc">Pantauan inframerah api</p>
+                    </div>
+                    <div id="fireVisualWrapper" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-100 flex-shrink-0">
+                        <i id="fireVisualIcon" class="fa-solid fa-fire text-slate-300 text-base transition-all"></i>
+                        <span id="fireVisualText" class="text-[11px] font-bold text-slate-400">Siaga</span>
                     </div>
                 </div>
-                <span id="fireHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
             </div>
 
-            <!-- Flame status dynamic icon & indicator -->
-            <div class="h-14 w-full flex items-center justify-center">
-                <div id="fireVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
-                    <i id="fireVisualIcon" class="fa-solid fa-fire text-slate-300 text-xl transition-all"></i>
-                    <span id="fireVisualText" class="text-xs font-bold text-slate-400">Sensor Siaga</span>
+            <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
+            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-smog"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 leading-tight">Gas & Asap</h3>
+                            <span class="text-[9px] font-mono text-slate-400">MQ-2 (Digital DO)</span>
+                        </div>
+                    </div>
+                    <span id="gasHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-lg font-black text-slate-800 font-mono block leading-none" id="gasStatusDisplay">{{ $totalDevices === 0 ? '--' : 'OFFLINE' }}</span>
+                        <p class="text-[10px] text-slate-400 mt-1" id="gasDesc">Ambang batas gas & asap</p>
+                    </div>
+                    <div id="gasVisualWrapper" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-100 flex-shrink-0">
+                        <i id="gasVisualIcon" class="fa-solid fa-smog text-slate-300 text-base transition-all"></i>
+                        <span id="gasVisualText" class="text-[11px] font-bold text-slate-400">Aman</span>
+                    </div>
                 </div>
             </div>
 
-            <div>
-                <div class="flex items-baseline space-x-2">
-                    <span class="text-xl font-black text-slate-800 font-mono" id="fireStatusDisplay">OFFLINE</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1" id="fireDesc">Pantauan inframerah api</p>
-            </div>
         </div>
 
-        <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+        <!-- CARD 4 (6 COLS - CARD PANJANG): KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
+        <div class="md:col-span-2 lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
             <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-smog"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-bold text-slate-800 leading-tight">Gas & Asap</h3>
-                        <span class="text-[9px] font-mono text-slate-400">MQ-2 (Digital DO)</span>
-                    </div>
-                </div>
-                <span id="gasHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
-            </div>
-
-            <!-- Gas status dynamic icon & indicator -->
-            <div class="h-14 w-full flex items-center justify-center">
-                <div id="gasVisualWrapper" class="flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
-                    <i id="gasVisualIcon" class="fa-solid fa-cloud-bolt text-slate-300 text-xl transition-all"></i>
-                    <span id="gasVisualText" class="text-xs font-bold text-slate-400">Normal / Aman</span>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex items-baseline space-x-2">
-                    <span class="text-xl font-black text-slate-800 font-mono" id="gasStatusDisplay">OFFLINE</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-1" id="gasDesc">Ambang batas gas mudah terbakar & asap</p>
-            </div>
-        </div>
-
-        <!-- CARD 4: KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
-        <div class="bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-sm font-bold">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base font-bold">
                         <i class="fa-solid fa-water"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-800 leading-tight">Ketinggian Air</h3>
-                        <span class="text-[9px] font-mono text-slate-400">Water Depth (ADC A0)</span>
+                        <span class="text-[10px] font-mono text-slate-400">Water Depth (ADC A0)</span>
                     </div>
                 </div>
-                <!-- Badge OFFLINE global hanya tampil jika SEMUA 5 node offline -->
-                <span id="waterHealthBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">OFFLINE</span>
+                <!-- Badge OFFLINE global hanya tampil jika SEMUA node offline atau kosong -->
+                <span id="waterHealthBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
             </div>
 
-            <!-- 5 Tabung Silinder Vertikal Kampus K1 - K5 (Multi-Node) -->
-            <div class="h-20 w-full flex items-end justify-between px-1 gap-2 pt-2">
-                @for($k = 1; $k <= 5; $k++)
-                @php
-                    $devK = $devices->get($k - 1);
-                    $isKOnline = $devK && $devK->last_seen && \Carbon\Carbon::parse($devK->last_seen)->diffInSeconds(now()) <= 30;
-                @endphp
-                <div class="flex flex-col items-center gap-1 flex-1 cursor-pointer group" onclick="selectStation('SIMBANA-NODE-00{{ $k }}')" title="Kampus {{ $k }}">
-                    <div id="ringBarK{{ $k }}" class="w-full max-w-[32px] bg-slate-100 rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden ring-1 ring-slate-200 transition-all">
-                        <!-- Tanda Status Offline / Error per Tabung -->
-                        <span id="offBadgeK{{ $k }}" class="text-[8px] font-mono font-bold text-slate-400 text-center block pt-1 {{ $isKOnline ? 'hidden' : '' }}" title="Node Offline">OFF</span>
-                        <div class="w-full flex items-end flex-1">
-                            <div id="barKampus{{ $k }}" class="w-full bg-slate-300 rounded-full h-[6%] transition-all duration-500"></div>
+            <!-- Tabung Silinder Vertikal Dinamis per Node Terdaftar (Lega, Informatif & Scrollable) -->
+            <div class="w-full overflow-x-auto pt-2 pb-1 my-auto">
+                <div class="flex items-end {{ $devices->count() <= 5 ? 'justify-evenly' : 'justify-start' }} px-1 gap-3 min-w-full">
+                    @forelse($devices as $idx => $devK)
+                    @php
+                        $isKOnline = $devK->last_seen && \Carbon\Carbon::parse($devK->last_seen)->diffInSeconds(now()) <= 30;
+                        $tK = optional($devK)->telemetryLive;
+                        $waterCmK = ($isKOnline && $tK) ? ($tK->flood_detected ? '3.2 cm' : '0.0 cm') : '--';
+                    @endphp
+                    <div class="flex flex-col items-center gap-1.5 flex-1 min-w-[76px] max-w-[100px] cursor-pointer group" onclick="selectStation('{{ $devK->uuid }}')" title="{{ $devK->device_name }} — {{ $devK->location_name }}">
+                        <div id="ringBar-{{ $devK->uuid }}" class="w-full max-w-[44px] bg-slate-100 rounded-full h-20 flex flex-col justify-between p-1 relative overflow-hidden ring-1 ring-slate-200 transition-all">
+                            <span id="offBadge-{{ $devK->uuid }}" class="text-[9px] font-mono font-bold text-slate-400 text-center block pt-1 {{ $isKOnline ? 'hidden' : '' }}" title="Node Offline">OFF</span>
+                            <div class="w-full flex items-end flex-1">
+                                <div id="barWater-{{ $devK->uuid }}" class="w-full bg-slate-300 rounded-full h-[6%] transition-all duration-500"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-center w-full text-center leading-tight">
+                            <div class="flex items-center justify-center gap-1 max-w-full">
+                                <span id="labelBar-{{ $devK->uuid }}" class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-100 text-slate-500 font-mono flex-shrink-0">N{{ $idx + 1 }}</span>
+                                <span class="text-[10px] font-semibold text-slate-700 truncate max-w-[64px]">{{ $devK->location_name ?: $devK->device_name }}</span>
+                            </div>
+                            <span id="barVal-{{ $devK->uuid }}" class="text-[10px] font-mono font-bold text-slate-400 mt-0.5">{{ $waterCmK }}</span>
                         </div>
                     </div>
-                    <span id="labelBarK{{ $k }}" class="text-[10px] font-bold text-slate-400 font-mono">K{{ $k }}</span>
+                    @empty
+                    <div class="w-full h-24 flex items-center justify-center text-xs text-slate-400 font-mono bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                        Belum ada sensor air terdaftar
+                    </div>
+                    @endforelse
                 </div>
-                @endfor
             </div>
 
             <div>
-                <div class="flex items-baseline space-x-1">
+                <div class="flex items-baseline space-x-1.5">
                     <span class="text-2xl font-black text-slate-800 font-mono" id="floodDepthValue">--</span>
                     <span class="text-xs font-bold text-slate-400">cm</span>
-                    <span class="text-[10px] text-slate-400 font-mono ml-auto">Batas: 2.5 cm</span>
+                    <span class="text-[10px] text-slate-400 font-mono ml-auto">Batas Bahaya: 2.5 cm</span>
                 </div>
                 <p class="text-[11px] text-slate-400 mt-1" id="floodDesc">Sensor genangan air di lokasi terpilih</p>
             </div>
@@ -410,13 +430,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LATEST INCIDENTS AUDIT TRAIL (6 COLS) -->
-        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-800">Catatan Insiden Terkini <span class="text-xs font-normal text-slate-400 ml-1">Live Audit Trail</span></h3>
+        <div class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+            <div class="flex items-start sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold text-slate-800 flex flex-wrap items-baseline gap-x-1.5">
+                        <span>Catatan Insiden Terkini</span>
+                        <span class="text-xs font-normal text-slate-400">Live Audit Trail</span>
+                    </h3>
                     <p class="text-xs text-slate-400 mt-0.5">Peringatan otomatis saat sensor melampaui batas aman.</p>
                 </div>
-                <a href="{{ route('device-logs.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Buka Riwayat Lengkap">
+                <a href="{{ route('device-logs.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap flex-shrink-0" title="Buka Riwayat Lengkap">
                     <span>Semua Log</span>
                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
@@ -452,8 +475,8 @@
                         <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-2">
                             <i class="fa-solid fa-circle-check"></i>
                         </div>
-                        <span class="text-xs font-bold text-slate-700">Kondisi Semua Kampus Aman</span>
-                        <span class="text-[11px] text-slate-400">Belum ada catatan insiden bencana darurat hari ini.</span>
+                        <span class="text-xs font-bold text-slate-700">Kondisi Semua Node Aman</span>
+                        <span class="text-[11px] text-slate-400">Belum ada catatan insiden bencana darurat pada perangkat Anda hari ini.</span>
                     </div>
                 @endforelse
             </div>
@@ -464,23 +487,23 @@
         </div>
 
         <!-- EXPANDED GIS SPATIAL MAP (6 COLS) -->
-        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-3">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-800">Peta Spasial GIS Multi-Kampus</h3>
-                    <p class="text-[11px] text-slate-400">Sebaran koordinat 5 stasiun EWS universitas.</p>
+        <div class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-3">
+            <div class="flex items-start sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 class="text-base font-bold text-slate-800">Peta Spasial GIS Node EWS</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sebaran koordinat stasiun EWS yang terhubung ke akun Anda.</p>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-bold border border-sage-200">
+                <div class="flex items-center space-x-2 flex-shrink-0">
+                    <span class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-sage-50 text-sage-700 font-bold border border-sage-200 whitespace-nowrap">
                         Auto-Pan & Zoom
                     </span>
-                    <a href="{{ route('devices.index') }}" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition" title="Buka Manajemen Node">
+                    <a href="{{ route('devices.index') }}" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition flex-shrink-0" title="Buka Manajemen Node">
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>
                 </div>
             </div>
 
-            <div class="w-full rounded-2xl overflow-hidden border border-slate-100 relative h-52">
+            <div class="w-full rounded-2xl overflow-hidden border border-slate-100 relative h-48 sm:h-52">
                 <div id="gisMap" class="h-full w-full"></div>
             </div>
 
@@ -491,38 +514,6 @@
 
     </div>
 
-</div>
-
-<!-- MODAL: KLAIM / REGISTRASI NODE (FR-02) -->
-<div id="claimModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-    <div class="bg-white max-w-md w-full rounded-3xl p-6 soft-card-shadow border border-slate-100 relative">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                <i class="fa-solid fa-barcode text-sage-600"></i> Registrasi Node Baru
-            </h3>
-            <button onclick="closeClaimModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-        </div>
-
-        <form action="{{ route('devices.store') }}" method="POST" class="space-y-3 text-xs">
-            @csrf
-            <div>
-                <label class="block text-slate-600 mb-1 font-semibold">Device UUID Fisik <span class="text-rose-500">*</span></label>
-                <input type="text" name="uuid" placeholder="SIMBANA-NODE-006" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-mono focus:border-sage-500 focus:outline-none">
-            </div>
-            <div>
-                <label class="block text-slate-600 mb-1 font-semibold">Nama Perangkat</label>
-                <input type="text" name="device_name" placeholder="SIMBANA Node Kampus 6" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
-            </div>
-            <div>
-                <label class="block text-slate-600 mb-1 font-semibold">Lokasi Gedung / Kampus</label>
-                <input type="text" name="location_name" placeholder="Gedung Laboratorium Terpadu" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
-            </div>
-            <div class="pt-2 flex justify-end gap-2">
-                <button type="button" onclick="closeClaimModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-semibold">Simpan Node</button>
-            </div>
-        </form>
-    </div>
 </div>
 
 @endsection
@@ -552,12 +543,9 @@
         }{{ !$loop->last ? ',' : '' }}
         @endforeach
     };
-    var selectedStationId = '{{ $devices->first()->uuid ?? "SIMBANA-NODE-001" }}';
+    var selectedStationId = '{{ $devices->first()->uuid ?? "" }}';
 
-    // 2. MODAL CONTROLS
-    function openClaimModal() { document.getElementById('claimModal').classList.remove('hidden'); }
-    function closeClaimModal() { document.getElementById('claimModal').classList.add('hidden'); }
-
+    // 2. ALARM BANNER CONTROLS
     function dismissDangerAlarm() {
         document.getElementById('dangerAlarmBanner').classList.add('hidden');
     }
@@ -569,9 +557,13 @@
     var map;
     var mapMarkers = {};
     try {
-        var firstLat = {{ $devices->first()->latitude ?? -7.8105 }};
-        var firstLng = {{ $devices->first()->longitude ?? 112.0165 }};
-        map = L.map('gisMap', { zoomControl: false }).setView([firstLat, firstLng], 14);
+        var deviceKeys = Object.keys(campusData);
+        var hasDevices = deviceKeys.length > 0;
+        var firstLat = hasDevices ? campusData[deviceKeys[0]].lat : -2.5489;
+        var firstLng = hasDevices ? campusData[deviceKeys[0]].lng : 118.0149;
+        var initialZoom = hasDevices ? 14 : 4;
+
+        map = L.map('gisMap', { zoomControl: false }).setView([firstLat, firstLng], initialZoom);
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: '&copy; Esri &mdash; Sources: Esri, USGS, NOAA'
         }).addTo(map);
@@ -584,13 +576,20 @@
             });
         }
 
-        Object.keys(campusData).forEach(function(uuid) {
+        var markerArray = [];
+        deviceKeys.forEach(function(uuid) {
             var c = campusData[uuid];
             var marker = L.marker([c.lat, c.lng], { icon: createMapPin('#3d7c6c') })
                 .addTo(map)
                 .bindPopup(`<b>${c.name}</b><br><span style="font-size:11px; color:#64748b;">${uuid}</span>`);
             mapMarkers[uuid] = marker;
+            markerArray.push(marker);
         });
+
+        if (markerArray.length > 1) {
+            var group = new L.featureGroup(markerArray);
+            map.fitBounds(group.getBounds(), { padding: [30, 30], maxZoom: 15 });
+        }
     } catch(e) {
         console.warn('Map initialization failed:', e);
     }
@@ -653,47 +652,51 @@
         console.warn('Chart init error:', err);
     }
 
-    // 5. BULLETPROOF SELECT & FOCUS STATION
+    // 5. DYNAMIC SAAS SELECT & FOCUS STATION
     function selectStation(nodeId, isAutoDanger) {
+        if (!nodeId || !campusData[nodeId]) {
+            var qLabel = document.getElementById('quakeStatusLabel');
+            if (qLabel) qLabel.textContent = 'Belum ada node terdaftar pada akun Anda';
+            var fDesc = document.getElementById('fireDesc');
+            if (fDesc) fDesc.textContent = 'Menunggu registrasi perangkat';
+            var gDesc = document.getElementById('gasDesc');
+            if (gDesc) gDesc.textContent = 'Menunggu registrasi perangkat';
+            var flDesc = document.getElementById('floodDesc');
+            if (flDesc) flDesc.textContent = 'Menunggu registrasi perangkat';
+            return;
+        }
+
         selectedStationId = nodeId;
-        var nodeIndex = parseInt(nodeId.slice(-1)) || 1;
 
-        for (var i = 1; i <= 5; i++) {
-            var id = 'SIMBANA-NODE-00' + i;
-            var card = document.getElementById('cardStationNode' + i);
-
-            if (card) {
-                if (id === nodeId || i === nodeIndex) {
-                    card.classList.add('selected');
-                    if (!card.classList.contains('station-danger-alert')) {
-                        card.classList.add('border-sage-600');
-                        card.classList.remove('border-transparent');
-                    }
-
-                    if (isAutoDanger) {
-                        try {
-                            card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                        } catch (e) {}
-                    }
-                } else {
-                    card.classList.remove('selected');
-                    if (!card.classList.contains('station-danger-alert')) {
-                        card.classList.remove('border-sage-600');
-                        card.classList.add('border-transparent');
-                    }
+        document.querySelectorAll('.station-card-btn').forEach(function(card) {
+            var cardUuid = card.getAttribute('data-uuid');
+            if (cardUuid === nodeId) {
+                card.classList.add('selected');
+                if (!card.classList.contains('station-danger-alert')) {
+                    card.classList.add('border-sage-600');
+                    card.classList.remove('border-transparent');
+                }
+                if (isAutoDanger) {
+                    try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
+                }
+            } else {
+                card.classList.remove('selected');
+                if (!card.classList.contains('station-danger-alert')) {
+                    card.classList.remove('border-sage-600');
+                    card.classList.add('border-transparent');
                 }
             }
-        }
+        });
 
         // Synchronize Row 2 Detailed Metrics
         try {
-            var info = campusData[nodeId] || campusData['SIMBANA-NODE-00' + nodeIndex];
+            var info = campusData[nodeId];
             var isOnline = info ? info.is_online : false;
 
-            var qElem = document.getElementById('s' + nodeIndex + 'QuakeVal');
-            var fElem = document.getElementById('s' + nodeIndex + 'FireVal');
-            var gElem = document.getElementById('s' + nodeIndex + 'GasVal');
-            var wElem = document.getElementById('s' + nodeIndex + 'WaterVal');
+            var qElem = document.getElementById('sQuakeVal-' + nodeId);
+            var fElem = document.getElementById('sFireVal-' + nodeId);
+            var gElem = document.getElementById('sGasVal-' + nodeId);
+            var wElem = document.getElementById('sWaterVal-' + nodeId);
 
             var qText = qElem ? qElem.textContent.replace(' G', '').trim() : '--';
             var fText = fElem ? fElem.textContent.trim() : 'OFFLINE';
@@ -792,67 +795,81 @@
             if (map && info && info.lat) {
                 map.flyTo([info.lat, info.lng], 16, { duration: 0.8 });
             }
+
+            updateAllCampusWaterBars();
         } catch(e) {
             console.error('Error synchronizing station view:', e);
         }
     }
 
-    // Helper to update all 5 campus water bars live
+    // Helper to update all registered cylinder water bars live
     function updateAllCampusWaterBars() {
         var anyOnline = false;
+        var keys = Object.keys(campusData);
 
-        for (var k = 1; k <= 5; k++) {
-            var infoK = campusData['SIMBANA-NODE-00' + k];
+        keys.forEach(function(uuid) {
+            var infoK = campusData[uuid];
             var isKOnline = infoK ? infoK.is_online : false;
             if (isKOnline) anyOnline = true;
 
-            var wElemNode = document.getElementById('s' + k + 'WaterVal');
+            var wElemNode = document.getElementById('sWaterVal-' + uuid);
             var wValText = wElemNode ? wElemNode.textContent.replace(' cm', '').trim() : '--';
             var valFloat = isKOnline ? (parseFloat(wValText) || 0) : 0;
-            var barK = document.getElementById('barKampus' + k);
-            var ringElem = document.getElementById('ringBarK' + k);
-            var labelK = document.getElementById('labelBarK' + k);
-            var offBadge = document.getElementById('offBadgeK' + k);
+            var barK = document.getElementById('barWater-' + uuid);
+            var ringElem = document.getElementById('ringBar-' + uuid);
+            var labelK = document.getElementById('labelBar-' + uuid);
+            var offBadge = document.getElementById('offBadge-' + uuid);
+            var barValElem = document.getElementById('barVal-' + uuid);
 
             if (barK) {
+                var isSel = (uuid === selectedStationId);
                 if (!isKOnline) {
                     barK.style.height = '6%';
                     barK.className = 'w-full bg-slate-300 rounded-full transition-all duration-500';
                     if (offBadge) offBadge.classList.remove('hidden');
                     if (ringElem) {
-                        var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
-                        ringElem.className = 'w-full max-w-[32px] bg-slate-50 ' + (isSel ? 'ring-2 ring-sage-500' : 'ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-between p-0.5 relative overflow-hidden transition-all opacity-70';
+                        ringElem.className = 'w-full max-w-[44px] bg-slate-50 ' + (isSel ? 'ring-2 ring-sage-500' : 'ring-1 ring-slate-200') + ' rounded-full h-20 flex flex-col justify-between p-1 relative overflow-hidden transition-all opacity-75';
                     }
-                    if (labelK) labelK.className = 'text-[10px] font-bold text-slate-400 font-mono';
+                    if (labelK) labelK.className = 'text-[9px] font-bold px-1 py-0.2 rounded ' + (isSel ? 'bg-sage-100 text-sage-700' : 'bg-slate-100 text-slate-400') + ' font-mono flex-shrink-0';
+                    if (barValElem) {
+                        barValElem.textContent = '--';
+                        barValElem.className = 'text-[10px] font-mono font-bold text-slate-400 mt-0.5';
+                    }
                 } else {
                     if (offBadge) offBadge.classList.add('hidden');
                     var pct = Math.min(100, Math.max(8, (valFloat / 4.0) * 100));
                     barK.style.height = pct + '%';
+                    if (barValElem) barValElem.textContent = valFloat.toFixed(1) + ' cm';
 
                     if (valFloat >= 2.5) {
                         barK.className = 'w-full bg-rose-600 rounded-full transition-all duration-500 shadow-sm';
-                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-rose-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
-                        if (labelK) labelK.className = 'text-[10px] font-bold text-rose-600 font-mono';
+                        if (ringElem) ringElem.className = 'w-full max-w-[44px] bg-rose-50 rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden ring-2 ring-rose-500/60 animate-pulse';
+                        if (labelK) labelK.className = 'text-[9px] font-bold px-1 py-0.2 rounded bg-rose-100 text-rose-700 font-mono flex-shrink-0';
+                        if (barValElem) barValElem.className = 'text-[10px] font-mono font-bold text-rose-600 mt-0.5';
                     } else if (valFloat >= 2.0) {
                         barK.className = 'w-full bg-amber-500 rounded-full transition-all duration-500';
-                        if (ringElem) ringElem.className = 'w-full max-w-[32px] bg-amber-50 rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden ring-2 ring-amber-400/50';
-                        if (labelK) labelK.className = 'text-[10px] font-bold text-amber-600 font-mono';
+                        if (ringElem) ringElem.className = 'w-full max-w-[44px] bg-amber-50 rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden ring-2 ring-amber-400/50';
+                        if (labelK) labelK.className = 'text-[9px] font-bold px-1 py-0.2 rounded bg-amber-100 text-amber-700 font-mono flex-shrink-0';
+                        if (barValElem) barValElem.className = 'text-[10px] font-mono font-bold text-amber-600 mt-0.5';
                     } else {
                         barK.className = 'w-full bg-sky-500 rounded-full transition-all duration-500';
                         if (ringElem) {
-                            var isSel = ('SIMBANA-NODE-00' + k === selectedStationId);
-                            ringElem.className = 'w-full max-w-[32px] ' + (isSel ? 'bg-sky-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-14 flex flex-col justify-end p-0.5 relative overflow-hidden transition-all';
+                            ringElem.className = 'w-full max-w-[44px] ' + (isSel ? 'bg-sky-50 ring-2 ring-sage-500' : 'bg-slate-100 ring-1 ring-slate-200') + ' rounded-full h-20 flex flex-col justify-end p-1 relative overflow-hidden transition-all';
                         }
-                        if (labelK) labelK.className = 'text-[10px] font-bold ' + ('SIMBANA-NODE-00' + k === selectedStationId ? 'text-sage-700' : 'text-slate-600') + ' font-mono';
+                        if (labelK) labelK.className = 'text-[9px] font-bold px-1 py-0.2 rounded ' + (isSel ? 'bg-sage-100 text-sage-700' : 'bg-slate-100 text-slate-600') + ' font-mono flex-shrink-0';
+                        if (barValElem) barValElem.className = 'text-[10px] font-mono font-bold text-sky-600 mt-0.5';
                     }
                 }
             }
-        }
+        });
 
-        // Badge OFFLINE di header Card 4 hanya muncul jika SEMUA 5 node offline
+        // Badge OFFLINE di header Card 4 hanya muncul jika SEMUA node offline atau kosong
         var waterBadge = document.getElementById('waterHealthBadge');
         if (waterBadge) {
-            if (anyOnline) {
+            if (keys.length === 0) {
+                waterBadge.classList.remove('hidden');
+                waterBadge.textContent = 'NO DEVICE';
+            } else if (anyOnline) {
                 waterBadge.classList.add('hidden');
             } else {
                 waterBadge.classList.remove('hidden');
@@ -861,11 +878,11 @@
         }
     }
 
-    // 6. REAL-TIME AJAX POLLING ENGINE (Setiap 2.5 Detik Menarik Data Riil Database & Hardware ESP8266)
+    // 6. REAL-TIME AJAX POLLING ENGINE (SaaS Multi-Tenant Scoped)
     var activeDangerNodes = [];
 
     function pollRealtimeTelemetry() {
-        fetch('/api/v1/telemetry/live-all')
+        fetch('{{ route("telemetry.live-all") }}')
             .then(function(res) {
                 if (!res.ok) throw new Error('Network response not OK');
                 return res.json();
@@ -873,37 +890,43 @@
             .then(function(result) {
                 if (!result.success || !result.devices) return;
 
+                // Jika jumlah device berubah (misal baru tambah/hapus atau di-share device baru), reload agar grid tersinkron
+                if (result.devices.length !== Object.keys(campusData).length) {
+                    window.location.reload();
+                    return;
+                }
+
                 var dangerList = [];
                 var onlineCount = 0;
 
-                result.devices.forEach(function(dev, idx) {
-                    var nodeIndex = idx + 1;
+                result.devices.forEach(function(dev) {
+                    var uuid = dev.uuid;
                     var t = dev.telemetry;
                     var isOnline = dev.is_online;
 
                     if (isOnline) onlineCount++;
 
                     // Update memory object
-                    if (campusData[dev.uuid]) {
-                        campusData[dev.uuid].is_online = isOnline;
+                    if (campusData[uuid]) {
+                        campusData[uuid].is_online = isOnline;
                         if (isOnline && t) {
-                            campusData[dev.uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(2) : '0.00';
-                            campusData[dev.uuid].fire = t.api_detected ? 'TERBAKAR' : 'AMAN';
-                            campusData[dev.uuid].gas = (t.gas_status === 'DANGER' || t.gas_ppm >= 600) ? 'BOCOR' : 'SAFE';
-                            campusData[dev.uuid].flood = (t.flood_depth_cm !== undefined) ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0');
+                            campusData[uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(2) : '0.00';
+                            campusData[uuid].fire = t.api_detected ? 'TERBAKAR' : 'AMAN';
+                            campusData[uuid].gas = (t.gas_status === 'DANGER' || t.gas_ppm >= 600) ? 'BOCOR' : 'SAFE';
+                            campusData[uuid].flood = (t.flood_depth_cm !== undefined) ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0');
                         } else {
-                            campusData[dev.uuid].quake = '--';
-                            campusData[dev.uuid].fire = 'OFFLINE';
-                            campusData[dev.uuid].gas = '--';
-                            campusData[dev.uuid].flood = '--';
+                            campusData[uuid].quake = '--';
+                            campusData[uuid].fire = 'OFFLINE';
+                            campusData[uuid].gas = '--';
+                            campusData[uuid].flood = '--';
                         }
                     }
 
-                    // Update DOM Node Elements
-                    var qVal = document.getElementById('s' + nodeIndex + 'QuakeVal');
+                    // Update DOM Node Elements by UUID
+                    var qVal = document.getElementById('sQuakeVal-' + uuid);
                     if (qVal) qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(2) : '0.00') + ' G' : '-- G';
 
-                    var fVal = document.getElementById('s' + nodeIndex + 'FireVal');
+                    var fVal = document.getElementById('sFireVal-' + uuid);
                     if (fVal) {
                         if (isOnline && t) {
                             fVal.textContent = t.api_detected ? 'TERBAKAR' : 'AMAN';
@@ -914,7 +937,7 @@
                         }
                     }
 
-                    var gVal = document.getElementById('s' + nodeIndex + 'GasVal');
+                    var gVal = document.getElementById('sGasVal-' + uuid);
                     if (gVal) {
                         if (isOnline && t) {
                             var isGasDanger = (t.gas_status === 'DANGER' || t.gas_ppm >= 600);
@@ -926,7 +949,7 @@
                         }
                     }
 
-                    var wVal = document.getElementById('s' + nodeIndex + 'WaterVal');
+                    var wVal = document.getElementById('sWaterVal-' + uuid);
                     if (wVal) {
                         if (isOnline && t) {
                             var floodDepth = (t.flood_depth_cm !== undefined ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0'));
@@ -937,60 +960,47 @@
                     }
 
                     // Sensor health dots
-                    var dotQ = document.getElementById('dotNode' + nodeIndex + 'Quake');
+                    var dotQ = document.getElementById('dotNodeQuake-' + uuid);
                     if (dotQ) dotQ.className = isOnline && t ? (t.sensor_mpu_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
 
-                    var dotF = document.getElementById('dotNode' + nodeIndex + 'Fire');
+                    var dotF = document.getElementById('dotNodeFire-' + uuid);
                     if (dotF) dotF.className = isOnline && t ? (t.sensor_flame_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
 
-                    var dotG = document.getElementById('dotNode' + nodeIndex + 'Gas');
+                    var dotG = document.getElementById('dotNodeGas-' + uuid);
                     if (dotG) dotG.className = isOnline && t ? (t.sensor_mq2_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
 
-                    var dotW = document.getElementById('dotNode' + nodeIndex + 'Water');
+                    var dotW = document.getElementById('dotNodeWater-' + uuid);
                     if (dotW) dotW.className = isOnline && t ? (t.sensor_flood_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
 
                     // Node Card Status & Highlights
-                    var card = document.getElementById('cardStationNode' + nodeIndex);
-                    var st = document.getElementById('statusNode' + nodeIndex);
+                    var card = document.getElementById('cardStationNode-' + uuid);
 
                     if (isOnline && t) {
                         var isGasDanger = (t.gas_status === 'DANGER' || t.gas_ppm >= 600);
                         var isDanger = (t.global_status === 'DANGER' || t.gempa_status === 'DANGER' || t.api_detected || isGasDanger || t.flood_detected);
 
                         if (isDanger) {
-                            dangerList.push(dev.uuid);
+                            dangerList.push(dev.device_name || uuid);
                             if (card) card.classList.add('station-danger-alert');
-                            if (st) {
-                                st.textContent = 'DANGER';
-                                st.className = 'font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded animate-pulse';
-                            }
                         } else {
                             if (card) card.classList.remove('station-danger-alert');
-                            if (st) {
-                                st.textContent = 'NORMAL';
-                                st.className = 'font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded';
-                            }
                         }
                     } else {
                         if (card) card.classList.remove('station-danger-alert');
-                        if (st) {
-                            st.textContent = 'OFFLINE';
-                            st.className = 'font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded font-mono';
-                        }
                     }
 
                     // Online Badge
-                    var badge = document.getElementById('badgeNode' + nodeIndex);
+                    var badge = document.getElementById('badgeNode-' + uuid);
                     if (badge) {
                         badge.textContent = isOnline ? 'ONLINE' : 'OFFLINE';
-                        badge.className = 'px-1.5 py-0.2 rounded-full text-[9px] font-mono font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200');
+                        badge.className = 'px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold flex-shrink-0 ' + (isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-400 border border-slate-200');
                     }
                 });
 
                 // Update Header Online Count Pill
                 var onlinePill = document.getElementById('headerOnlinePill');
                 if (onlinePill) {
-                    onlinePill.textContent = result.devices.length + ' Node Terpasang (' + onlineCount + ' Aktif)';
+                    onlinePill.textContent = result.devices.length + ' Node Terdaftar (' + onlineCount + ' Aktif)';
                     onlinePill.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold font-mono border ' + (onlineCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200');
                 }
 

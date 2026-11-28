@@ -73,22 +73,6 @@
             transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
-        @media (max-width: 1023px) {
-            .organic-sidebar {
-                position: fixed;
-                left: 0;
-                top: 0;
-                bottom: 0;
-                z-index: 50;
-                margin: 0;
-                border-radius: 0 32px 32px 0;
-                transform: translateX(-100%);
-            }
-            .organic-sidebar.drawer-open {
-                transform: translateX(0);
-            }
-        }
-
         .sidebar-icon-btn {
             width: 44px;
             height: 44px;
@@ -109,6 +93,32 @@
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
         }
 
+        @media (max-width: 1023px) {
+            .organic-sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 240px;
+                z-index: 50;
+                margin: 0;
+                padding-left: 16px;
+                padding-right: 16px;
+                border-radius: 0 32px 32px 0;
+                transform: translateX(-100%);
+            }
+            .organic-sidebar.drawer-open {
+                transform: translateX(0);
+            }
+            .sidebar-icon-btn {
+                width: 100%;
+                justify-content: flex-start;
+                padding-left: 14px;
+                padding-right: 14px;
+                gap: 12px;
+            }
+        }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -117,10 +127,10 @@
 
     @stack('styles')
 </head>
-<body class="min-h-screen bg-[#f5f7fb] text-slate-800 antialiased flex flex-col selection:bg-sage-600 selection:text-white">
+<body class="min-h-screen lg:h-screen lg:overflow-hidden bg-[#f5f7fb] text-slate-800 antialiased flex flex-col selection:bg-sage-600 selection:text-white">
 
     <!-- TOP APPLICATION COMMAND BAR -->
-    <header class="w-full px-4 sm:px-8 lg:px-10 py-4 flex items-center justify-between bg-transparent z-30 gap-3">
+    <header class="sticky top-0 lg:static w-full px-4 sm:px-8 lg:px-10 py-3 sm:py-4 flex items-center justify-between bg-[#f5f7fb]/90 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none z-30 gap-3 flex-shrink-0">
         <!-- Left: Mobile Hamburger + Logo + Global Search -->
         <div class="flex items-center space-x-3 sm:space-x-6 flex-1 min-w-0 max-w-xl">
             <!-- Mobile Drawer Toggle -->
@@ -190,55 +200,64 @@
     <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden transition-opacity"></div>
 
     <!-- MAIN BODY WRAPPER: SIDEBAR + CONTENT -->
-    <div class="flex-1 flex overflow-hidden relative">
+    <div class="flex-1 flex min-h-0 overflow-visible lg:overflow-hidden relative">
 
         <!-- LEFT ORGANIC SAGE SIDEBAR -->
-        <aside id="organicSidebar" class="organic-sidebar my-2 flex flex-col items-center justify-between py-6 flex-shrink-0 z-50">
+        <aside id="organicSidebar" class="organic-sidebar lg:my-2 lg:h-[calc(100%-1rem)] flex flex-col items-stretch lg:items-center justify-between py-6 flex-shrink-0 z-50">
             <!-- Top Navigation Icons -->
-            <div class="flex flex-col items-center space-y-4">
-                <!-- Close Button on Mobile Only -->
-                <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden sidebar-icon-btn text-white/80 hover:text-white" title="Tutup Menu">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+            <div class="flex flex-col items-stretch lg:items-center space-y-2.5 lg:space-y-4">
+                <!-- Mobile Drawer Header + Close Button -->
+                <div class="lg:hidden flex items-center justify-between pb-3 mb-2 border-b border-white/15">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-[#fed049] flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-shapes text-slate-900 text-sm"></i>
+                        </div>
+                        <span class="font-extrabold text-white text-sm tracking-tight">SIMBANA</span>
+                    </div>
+                    <button type="button" onclick="toggleMobileSidebar(false)" class="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition" title="Tutup Menu">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
 
                 <!-- Monitoring Dashboard (Home) -->
                 <a href="{{ route('dashboard') }}" class="sidebar-icon-btn {{ request()->routeIs('dashboard') ? 'active' : '' }}" title="Monitoring Live">
-                    <i class="fa-solid fa-table-cells-large text-base"></i>
+                    <i class="fa-solid fa-table-cells-large text-base w-5 text-center"></i>
+                    <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Monitoring Live</span>
                 </a>
 
                 <!-- Devices / Nodes -->
                 <a href="{{ route('devices.index') }}" class="sidebar-icon-btn {{ request()->routeIs('devices.*') ? 'active' : '' }}" title="Daftar Node Stasiun">
-                    <i class="fa-solid fa-microchip text-base"></i>
+                    <i class="fa-solid fa-microchip text-base w-5 text-center"></i>
+                    <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Daftar Node</span>
                 </a>
 
                 <!-- Incident Logs -->
                 <a href="{{ route('device-logs.index') }}" class="sidebar-icon-btn {{ request()->routeIs('device-logs.*') ? 'active' : '' }}" title="Log Insiden Bencana">
-                    <i class="fa-solid fa-clipboard-list text-base"></i>
-                </a>
-
-                <!-- Demo & Simulation Mode -->
-                <a href="{{ route('demo') }}" class="sidebar-icon-btn {{ request()->routeIs('demo') ? 'active' : '' }}" title="Mode Demo & Simulasi">
-                    <i class="fa-solid fa-flask-vial text-base"></i>
+                    <i class="fa-solid fa-clipboard-list text-base w-5 text-center"></i>
+                    <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Log Insiden</span>
                 </a>
 
                 <!-- Thresholds -->
                 <a href="{{ route('thresholds.index') }}" class="sidebar-icon-btn {{ request()->routeIs('thresholds.*') ? 'active' : '' }}" title="Pengaturan Ambang Batas">
-                    <i class="fa-solid fa-sliders text-base"></i>
+                    <i class="fa-solid fa-sliders text-base w-5 text-center"></i>
+                    <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Ambang Batas</span>
                 </a>
             </div>
 
             <!-- Bottom Action Icons -->
-            <div class="flex flex-col items-center space-y-4">
+            <div class="flex flex-col items-stretch lg:items-center space-y-2.5 lg:space-y-4">
                 @if(request()->routeIs('demo'))
-                <button type="button" onclick="if(typeof triggerSimModal === 'function') triggerSimModal()" class="sidebar-icon-btn" title="Panel Skenario Bencana">
-                    <i class="fa-solid fa-bolt text-amber-300 text-base animate-pulse"></i>
+                <button type="button" onclick="if(typeof triggerSimModal === 'function') triggerSimModal(); toggleMobileSidebar(false);" class="sidebar-icon-btn" title="Panel Skenario Bencana">
+                    <i class="fa-solid fa-bolt text-amber-300 text-base w-5 text-center animate-pulse"></i>
+                    <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Panel Skenario</span>
                 </button>
                 @endif
 
                 <form method="POST" action="{{ route('logout') }}" class="m-0">
                     @csrf
                     <button type="submit" class="sidebar-icon-btn hover:bg-rose-500/20 hover:text-rose-200" title="Keluar">
-                        <i class="fa-solid fa-arrow-right-from-bracket text-sm"></i>
+                        <i class="fa-solid fa-arrow-right-from-bracket text-sm w-5 text-center"></i>
+                        <span class="lg:hidden text-xs font-semibold whitespace-nowrap">Keluar</span>
                     </button>
                 </form>
             </div>

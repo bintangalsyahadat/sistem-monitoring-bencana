@@ -28,16 +28,16 @@ Route::controller(LandingController::class)->group(function () {
 
 // Auth Routes (from Breeze)
 Route::get('/dashboard', function () {
-    // Redirect based on role
     if (Auth::check()) {
-        if (Auth::user()->role === 'admin') {
-            return view('dashboard');
-        } else {
-            return redirect()->route('user.dashboard');
-        }
+        return view('dashboard');
     }
     return redirect()->route('login');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+// Real-time Telemetry Polling (Session-authenticated SaaS isolation)
+Route::get('/telemetry/live-all', [\App\Http\Controllers\Api\DeviceDataController::class, 'getAllTelemetryLive'])
+    ->middleware(['auth'])
+    ->name('telemetry.live-all');
 
 // Halaman Demo & Pengujian Simulasi (Terpisah dari Dashboard Data Riil)
 Route::get('/demo', function () {
@@ -60,6 +60,21 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/notifications', [ProfileController::class, 'updateNotifications'])->name('profile.notifications');
         Route::delete('/image', [ProfileController::class, 'deleteImage'])->name('profile.image.delete');
     });
+
+    // SaaS Device Management Routes (Owner & Shared Users)
+    Route::post('/devices/{device}/share', [DeviceController::class, 'share'])
+        ->name('devices.share');
+    Route::delete('/devices/{device}/share/{user}', [DeviceController::class, 'revokeShare'])
+        ->name('devices.share.revoke');
+    Route::post('/devices/{device}/status', [DeviceController::class, 'updateStatus'])
+        ->name('devices.updateStatus');
+    Route::post('/devices/{device}/heartbeat', [DeviceController::class, 'heartbeat'])
+        ->name('devices.heartbeat');
+    Route::get('/devices/{device}/qr-code', [DeviceController::class, 'generateQrCode'])
+        ->name('devices.qr-code');
+    Route::get('/devices/offline', [DeviceController::class, 'offlineDevices'])
+        ->name('devices.offline');
+    Route::resource('devices', DeviceController::class)->except('updateStatus', 'heartbeat', 'generateQrCode', 'offlineDevices');
 });
 
 // ==================== USER-SPECIFIC ROUTES (NON-ADMIN) ====================
@@ -98,21 +113,6 @@ Route::middleware(['auth', AdminMiddleware::class])->group(function () {
     Route::resource('users', UserController::class);
     Route::post('/users/{user}/status', [UserController::class, 'updateStatus'])
         ->name('users.updateStatus');
-
-    // Device Management Routes
-    Route::post('/devices/{device}/share', [DeviceController::class, 'share'])
-        ->name('devices.share');
-    Route::delete('/devices/{device}/share/{user}', [DeviceController::class, 'revokeShare'])
-        ->name('devices.share.revoke');
-    Route::post('/devices/{device}/status', [DeviceController::class, 'updateStatus'])
-        ->name('devices.updateStatus');
-    Route::post('/devices/{device}/heartbeat', [DeviceController::class, 'heartbeat'])
-        ->name('devices.heartbeat');
-    Route::get('/devices/{device}/qr-code', [DeviceController::class, 'generateQrCode'])
-        ->name('devices.qr-code');
-    Route::get('/devices/offline', [DeviceController::class, 'offlineDevices'])
-        ->name('devices.offline');
-    Route::resource('devices', DeviceController::class)->except('updateStatus', 'heartbeat', 'generateQrCode', 'offlineDevices');
 
     // Earthquake Events Routes
     Route::get('/earthquake-events/device/{device}', [EarthquakeEventController::class, 'byDevice'])

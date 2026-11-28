@@ -203,14 +203,24 @@ class DeviceDataController extends Controller
     }
 
     /**
-     * Endpoint Polling AJAX Real-time untuk 5 Kampus / Seluruh Stasiun Sekaligus.
-     * Endpoint: GET /api/v1/telemetry/live-all
+     * Endpoint Polling AJAX Real-time untuk seluruh node yang diakses user.
+     * Endpoint: GET /telemetry/live-all (atau /api/v1/telemetry/live-all)
      */
     public function getAllTelemetryLive()
     {
-        $devices = Device::with('telemetryLive')->orderBy('id', 'asc')->get();
+        $userId = auth()->id();
 
-        $data = $devices->map(function ($device) {
+        if ($userId) {
+            $devices = Device::accessibleBy($userId)->with('telemetryLive')->orderBy('id', 'asc')->get();
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+                'devices' => [],
+            ], 401);
+        }
+
+        $data = $devices->map(function ($device) use ($userId) {
             $live = $device->telemetryLive;
             // Node dianggap online HANYA jika mengirim data telemetri dalam 30 detik terakhir
             $isOnline = false;
@@ -225,6 +235,7 @@ class DeviceDataController extends Controller
                 'location_name' => $device->location_name,
                 'latitude'      => (float) $device->latitude,
                 'longitude'     => (float) $device->longitude,
+                'is_owner'      => ($device->owner_id === $userId),
                 'is_online'     => $isOnline,
                 'last_seen'     => $device->last_seen ? $device->last_seen->diffForHumans() : 'Belum pernah',
                 'telemetry'     => ($live && $isOnline) ? [

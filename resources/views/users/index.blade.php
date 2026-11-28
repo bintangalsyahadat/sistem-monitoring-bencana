@@ -40,7 +40,7 @@
                     <i class="fa-solid fa-users"></i>
                 </div>
                 <h4 class="text-sm font-bold text-slate-700">Belum Ada Pengguna Lain</h4>
-                <p class="text-xs text-slate-400 max-w-sm mx-auto">Tambahkan staf teknisi untuk memantau telemetri stasiun kampus.</p>
+                <p class="text-xs text-slate-400 max-w-sm mx-auto">Tambahkan staf atau operator untuk memantau telemetri perangkat.</p>
             </div>
         @else
             <div class="overflow-x-auto rounded-2xl border border-slate-100">

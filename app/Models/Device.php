@@ -73,9 +73,11 @@ class Device extends Model
      */
     public function scopeAccessibleBy($query, $userId)
     {
-        return $query->where('owner_id', $userId)
-                     ->orWhereHas('sharedUsers', function ($q) use ($userId) {
-                         $q->where('users.id', $userId);
-                     });
+        return $query->where(function ($q) use ($userId) {
+            $q->where('owner_id', $userId)
+              ->orWhereHas('sharedUsers', function ($sq) use ($userId) {
+                  $sq->where('users.id', $userId);
+              });
+        });
     }
 }

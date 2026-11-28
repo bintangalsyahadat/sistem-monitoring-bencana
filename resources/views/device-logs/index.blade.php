@@ -90,7 +90,7 @@
                 </div>
                 <div>
                     <select class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:border-sage-500 focus:outline-none" id="chartDeviceSelect" onchange="updateChart()">
-                        <option value="">Semua Stasiun (5 Kampus)</option>
+                        <option value="">Semua Stasiun / Node</option>
                         @foreach($devices as $device)
                             <option value="{{ $device->id }}">{{ $device->device_name }}</option>
                         @endforeach
@@ -245,7 +245,7 @@
             <div>
                 <label class="block text-slate-600 mb-1 font-semibold">Stasiun / Node</label>
                 <select name="device_id" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:border-sage-500 focus:outline-none">
-                    <option value="">Semua Stasiun (5 Kampus)</option>
+                    <option value="">Semua Stasiun / Node</option>
                     @foreach($devices as $device)
                         <option value="{{ $device->id }}">{{ $device->device_name }}</option>
                     @endforeach
