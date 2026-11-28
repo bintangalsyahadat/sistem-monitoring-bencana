@@ -1,99 +1,62 @@
 @extends('layouts.guest')
 
-@section('title', 'Reset Password - EQMonitor')
+@section('title', 'Atur Ulang Kata Sandi - SIMBANA')
 
 @section('content')
-    <h2 class="auth-title">Set New Password</h2>
-    <p class="auth-description">Enter your new password below</p>
+    <div class="text-center mb-6">
+        <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Buat Kata Sandi Baru</h2>
+        <p class="text-xs text-slate-400 mt-1">Masukkan kata sandi baru untuk akun SIMBANA Anda</p>
+    </div>
 
-    <form method="POST" action="{{ route('password.update') }}" id="resetForm">
+    <form method="POST" action="{{ route('password.update') }}" id="resetForm" class="space-y-4">
         @csrf
-
-        <!-- Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-        <!-- Email -->
-        <div class="form-group">
-            <label class="form-label" for="email">
-                <i class="fas fa-envelope"></i> Email Address
+        <div>
+            <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                <i class="fa-regular fa-envelope text-sage-600 mr-1"></i> Alamat Email
             </label>
-            <input id="email"
-                   type="email"
-                   class="form-control"
-                   name="email"
-                   value="{{ old('email', $request->email) }}"
-                   required
-                   readonly
-                   style="background-color: #f8f9fc;">
+            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required readonly
+                   class="w-full px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-xs text-slate-500 font-mono cursor-not-allowed">
         </div>
 
-        <!-- Password -->
-        <div class="form-group">
-            <label class="form-label" for="password">
-                <i class="fas fa-lock"></i> New Password
+        <div>
+            <label for="password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                <i class="fa-solid fa-lock text-sage-600 mr-1"></i> Kata Sandi Baru
             </label>
-            <div class="input-group">
-                <input id="password"
-                       type="password"
-                       class="form-control @error('password') is-invalid @enderror"
-                       name="password"
-                       required
-                       autocomplete="new-password"
-                       placeholder="Enter new password">
-                <button type="button" class="password-toggle">
-                    <i class="fas fa-eye"></i>
+            <div class="relative">
+                <input id="password" type="password" name="password" required autocomplete="new-password"
+                       placeholder="Masukkan kata sandi baru"
+                       class="w-full px-4 py-2.5 pr-10 rounded-2xl bg-slate-50 border {{ $errors->has('password') ? 'border-rose-400' : 'border-slate-200' }} text-xs text-slate-800 focus:bg-white focus:border-sage-600 focus:outline-none transition">
+                <button type="button" class="password-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sage-600 text-xs p-1">
+                    <i class="fa-regular fa-eye"></i>
                 </button>
             </div>
-
-            <!-- Password Strength -->
-            <div class="password-strength mt-2">
-                <div class="password-strength-bar" id="password-strength"></div>
-            </div>
-
-            <!-- Password Requirements -->
-            <div class="password-requirements mt-3">
-                <ul>
-                    <li id="req-length"><i class="fas fa-check-circle"></i> At least 8 characters</li>
-                    <li id="req-uppercase"><i class="fas fa-check-circle"></i> One uppercase letter</li>
-                    <li id="req-lowercase"><i class="fas fa-check-circle"></i> One lowercase letter</li>
-                    <li id="req-number"><i class="fas fa-check-circle"></i> One number</li>
-                    <li id="req-special"><i class="fas fa-check-circle"></i> One special character</li>
-                </ul>
-            </div>
         </div>
 
-        <!-- Confirm Password -->
-        <div class="form-group">
-            <label class="form-label" for="password_confirmation">
-                <i class="fas fa-lock"></i> Confirm Password
+        <div>
+            <label for="password_confirmation" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                <i class="fa-solid fa-lock text-sage-600 mr-1"></i> Konfirmasi Kata Sandi
             </label>
-            <div class="input-group">
-                <input id="password_confirmation"
-                       type="password"
-                       class="form-control"
-                       name="password_confirmation"
-                       required
-                       autocomplete="new-password"
-                       placeholder="Confirm new password">
-                <button type="button" class="password-toggle">
-                    <i class="fas fa-eye"></i>
+            <div class="relative">
+                <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
+                       placeholder="Ulangi kata sandi baru"
+                       class="w-full px-4 py-2.5 pr-10 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:bg-white focus:border-sage-600 focus:outline-none transition">
+                <button type="button" class="password-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sage-600 text-xs p-1">
+                    <i class="fa-regular fa-eye"></i>
                 </button>
             </div>
-            <div id="password-match" class="mt-2" style="font-size: 13px;"></div>
+            <div id="password-match" class="text-[11px] font-medium mt-1.5"></div>
         </div>
 
-        <!-- Submit Button -->
-        <div class="form-group">
-            <button type="submit" class="btn-auth">
-                <i class="fas fa-sync-alt"></i> Reset Password
-            </button>
-        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-rotate"></i> Simpan Kata Sandi Baru
+        </button>
 
-        <!-- Links -->
-        <div class="auth-links">
-            <p style="margin-bottom: 0;">
-                Remember your password?
-                <a href="{{ route('login') }}">Sign in here</a>
+        <div class="pt-4 border-t border-slate-100 text-center text-xs">
+            <p class="text-slate-500">
+                Ingat kata sandi Anda?
+                <a href="{{ route('login') }}" class="font-bold text-sage-600 hover:text-sage-700">Masuk di sini</a>
             </p>
         </div>
     </form>
@@ -103,105 +66,22 @@
         document.addEventListener('DOMContentLoaded', function() {
             const passwordInput = document.getElementById('password');
             const confirmInput = document.getElementById('password_confirmation');
-            const strengthBar = document.getElementById('password-strength');
             const matchText = document.getElementById('password-match');
 
-            // Update requirement icons
-            function updateRequirement(id, isValid) {
-                const element = document.getElementById(id);
-                if (element) {
-                    const icon = element.querySelector('i');
-                    if (isValid) {
-                        icon.className = 'fas fa-check-circle';
-                        icon.style.color = 'var(--success)';
-                    } else {
-                        icon.className = 'fas fa-times-circle';
-                        icon.style.color = 'var(--danger)';
-                    }
-                }
+            function checkMatch() {
+                if (!confirmInput.value) { matchText.innerHTML = ''; return; }
+                matchText.innerHTML = (passwordInput.value === confirmInput.value)
+                    ? '<span class="text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>Kata sandi cocok</span>'
+                    : '<span class="text-rose-600"><i class="fa-solid fa-circle-xmark mr-1"></i>Kata sandi tidak cocok</span>';
             }
 
-            // Check password strength
-            function checkPasswordStrength(password) {
-                const requirements = {
-                    length: password.length >= 8,
-                    uppercase: /[A-Z]/.test(password),
-                    lowercase: /[a-z]/.test(password),
-                    number: /[0-9]/.test(password),
-                    special: /[^A-Za-z0-9]/.test(password)
-                };
+            passwordInput.addEventListener('input', checkMatch);
+            confirmInput.addEventListener('input', checkMatch);
 
-                // Update requirement indicators
-                Object.keys(requirements).forEach(req => {
-                    updateRequirement(`req-${req}`, requirements[req]);
-                });
-
-                // Calculate strength score
-                const score = Object.values(requirements).filter(Boolean).length;
-
-                // Update strength bar
-                if (strengthBar) {
-                    strengthBar.className = 'password-strength-bar';
-                    strengthBar.classList.add(`strength-${score}`);
-                }
-
-                return score;
-            }
-
-            // Check password match
-            function checkPasswordMatch() {
-                const password = passwordInput.value;
-                const confirm = confirmInput.value;
-
-                if (!matchText) return;
-
-                if (confirm === '') {
-                    matchText.innerHTML = '';
-                    return;
-                }
-
-                if (password === confirm) {
-                    matchText.innerHTML = '<i class="fas fa-check-circle" style="color: var(--success);"></i> Passwords match';
-                } else {
-                    matchText.innerHTML = '<i class="fas fa-times-circle" style="color: var(--danger);"></i> Passwords do not match';
-                }
-            }
-
-            // Event listeners
-            passwordInput.addEventListener('input', function() {
-                checkPasswordStrength(this.value);
-                checkPasswordMatch();
-            });
-
-            confirmInput.addEventListener('input', checkPasswordMatch);
-
-            // Form validation
             document.getElementById('resetForm').addEventListener('submit', function(e) {
-                const password = passwordInput.value;
-                const confirm = confirmInput.value;
-
-                // Check password match
-                if (password !== confirm) {
+                if (passwordInput.value !== confirmInput.value) {
                     e.preventDefault();
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Password Mismatch',
-                        text: 'Please make sure your passwords match.',
-                        confirmButtonText: 'OK'
-                    });
-                    return;
-                }
-
-                // Check password strength
-                const score = checkPasswordStrength(password);
-                if (score < 3) {
-                    e.preventDefault();
-                    Swal.fire({
-                        icon: 'warning',
-                        title: 'Weak Password',
-                        text: 'Please choose a stronger password with at least 8 characters including uppercase, lowercase, and numbers.',
-                        confirmButtonText: 'OK'
-                    });
+                    Swal.fire({ icon: 'error', title: 'Sandi Tidak Cocok', text: 'Pastikan konfirmasi kata sandi sama.', confirmButtonColor: '#3d7c6c' });
                 }
             });
         });

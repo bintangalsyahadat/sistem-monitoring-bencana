@@ -1,392 +1,161 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Threshold - EQMonitor')
-@section('page-title', 'Edit Threshold: ' . ucfirst($threshold->description))
-
-@section('action-button')
-    <div class="btn-group" role="group">
-        <a href="{{ route('thresholds.show', $threshold) }}" class="btn btn-info">
-            <i class="fas fa-eye mr-2"></i>View Details
-        </a>
-        <a href="{{ route('thresholds.index') }}" class="btn btn-secondary ml-2">
-            <i class="fas fa-arrow-left mr-2"></i>Back to Thresholds
-        </a>
-    </div>
-@endsection
+@section('title', 'Edit Ambang Batas - SIMBANA')
+@section('page-title', 'Edit Parameter: ' . ucfirst($threshold->description))
+@section('page-subtitle', 'Perbarui nilai batas pemicu, warna status, dan aturan notifikasi.')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-8">
-        <div class="card shadow mb-4">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Edit Threshold Configuration</h6>
-            </div>
-            <div class="card-body">
-                <form action="{{ route('thresholds.update', $threshold) }}" method="POST" id="thresholdForm">
-                    @csrf
-                    @method('PUT')
+<div class="space-y-6">
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="description" class="form-label required">
-                                <i class="fas fa-tag mr-2"></i>Status Name
-                            </label>
-                            <select class="form-control @error('description') is-invalid @enderror"
-                                    id="description"
-                                    name="description"
-                                    required>
-                                <option value="">Select Status</option>
-                                <option value="warning" {{ old('description', $threshold->description) == 'warning' ? 'selected' : '' }}>Warning</option>
-                                <option value="danger" {{ old('description', $threshold->description) == 'danger' ? 'selected' : '' }}>Danger</option>
-                                <option value="critical" {{ old('description', $threshold->description) == 'critical' ? 'selected' : '' }}>Critical</option>
-                            </select>
-                            @error('description')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="min_value" class="form-label required">
-                                <i class="fas fa-chart-line mr-2"></i>Minimum Magnitude
-                            </label>
-                            <div class="input-group">
-                                <input type="number"
-                                       class="form-control @error('min_value') is-invalid @enderror"
-                                       id="min_value"
-                                       name="min_value"
-                                       value="{{ old('min_value', $threshold->min_value) }}"
-                                       step="0.1"
-                                       min="0"
-                                       max="10"
-                                       required>
-                                <div class="input-group-append">
-                                    <span class="input-group-text">Richter Scale</span>
-                                </div>
-                            </div>
-                            @error('min_value')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="color" class="form-label required">
-                                <i class="fas fa-palette mr-2"></i>Color
-                            </label>
-                            <div class="input-group">
-                                <input type="color"
-                                       class="form-control @error('color') is-invalid @enderror"
-                                       id="color"
-                                       name="color"
-                                       value="{{ old('color', $threshold->color) }}"
-                                       style="height: 38px; padding: 0;">
-                                <div class="input-group-append">
-                                    <span class="input-group-text" id="colorPreview"
-                                          style="width: 50px; background-color: {{ $threshold->color }};"></span>
-                                </div>
-                            </div>
-                            @error('color')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="priority" class="form-label">
-                                <i class="fas fa-sort-numeric-down mr-2"></i>Priority
-                            </label>
-                            <input type="number"
-                                   class="form-control @error('priority') is-invalid @enderror"
-                                   id="priority"
-                                   name="priority"
-                                   value="{{ old('priority', $threshold->priority) }}"
-                                   min="1"
-                                   max="999">
-                            @error('priority')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-                    </div>
-
-                    <!-- Notification Settings -->
-                    <div class="card border-left-primary mb-4">
-                        <div class="card-header bg-light">
-                            <h6 class="m-0 font-weight-bold text-primary">
-                                <i class="fas fa-bell mr-2"></i>Notification Settings
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-12 mb-3">
-                                    <div class="custom-control custom-switch">
-                                        <input type="checkbox"
-                                               class="custom-control-input"
-                                               id="notification_enabled"
-                                               name="notification_enabled"
-                                               value="1"
-                                               {{ old('notification_enabled', $threshold->notification_enabled) ? 'checked' : '' }}>
-                                        <label class="custom-control-label" for="notification_enabled">
-                                            <strong>Enable Notifications</strong>
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div class="col-12 mb-3">
-                                    <label for="notification_message" class="form-label">
-                                        <i class="fas fa-comment-dots mr-2"></i>Notification Message Template
-                                    </label>
-                                    <textarea class="form-control @error('notification_message') is-invalid @enderror"
-                                              id="notification_message"
-                                              name="notification_message"
-                                              rows="3">{{ old('notification_message', $threshold->notification_message) }}</textarea>
-                                    @error('notification_message')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                    <small class="form-text text-muted">
-                                        Use placeholders: {magnitude}, {location}, {device}, {time}
-                                    </small>
-                                </div>
-
-                                <div class="col-12 mb-3">
-                                    <div class="custom-control custom-switch">
-                                        <input type="checkbox"
-                                               class="custom-control-input"
-                                               id="auto_alert"
-                                               name="auto_alert"
-                                               value="1"
-                                               {{ old('auto_alert', $threshold->auto_alert) ? 'checked' : '' }}>
-                                        <label class="custom-control-label" for="auto_alert">
-                                            <strong>Enable Auto-Alert</strong>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label class="form-label">
-                                    <i class="fas fa-calendar mr-2"></i>Created At
-                                </label>
-                                <input type="text"
-                                       class="form-control bg-light"
-                                       value="{{ $threshold->created_at->format('F d, Y H:i:s') }}"
-                                       readonly>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label class="form-label">
-                                    <i class="fas fa-clock mr-2"></i>Last Updated
-                                </label>
-                                <input type="text"
-                                       class="form-control bg-light"
-                                       value="{{ $threshold->updated_at->format('F d, Y H:i:s') }}"
-                                       readonly>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mt-4">
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-save mr-2"></i>Update Threshold
-                            </button>
-                            <button type="button" class="btn btn-outline-danger" onclick="resetForm()">
-                                <i class="fas fa-undo mr-2"></i>Reset Changes
-                            </button>
-                            <a href="{{ route('thresholds.index') }}" class="btn btn-secondary">
-                                Cancel
-                            </a>
-                        </div>
-                    </div>
-                </form>
-            </div>
+    <!-- TOP HEADER -->
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+            <h2 class="text-xl font-bold text-slate-800">Edit Ambang Batas: {{ ucfirst($threshold->description) }}</h2>
+            <p class="text-xs text-slate-400 mt-1">Sesuaikan parameter sensitivitas deteksi dan template pesan peringatan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('thresholds.show', $threshold) }}" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-eye text-sage-600"></i> Detail
+            </a>
+            <a href="{{ route('thresholds.index') }}" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 soft-card-shadow flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-arrow-left text-slate-400"></i> Kembali
+            </a>
         </div>
     </div>
 
-    <div class="col-lg-4">
-        <!-- Current Configuration -->
-        <div class="card shadow mb-4">
-            <div class="card-header py-3" style="background-color: {{ $threshold->color }}; color: white;">
-                <h6 class="m-0 font-weight-bold">Current Configuration</h6>
-            </div>
-            <div class="card-body">
-                <div class="text-center mb-4">
-                    <div class="current-status mb-3">
-                        <span class="badge" style="background-color: {{ $threshold->color }}; color: white; padding: 10px 20px; font-size: 1.1rem;">
-                            {{ strtoupper($threshold->description) }}
-                        </span>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 bg-white rounded-3xl p-6 soft-card-shadow border border-slate-100">
+            <form action="{{ route('thresholds.update', $threshold) }}" method="POST" id="thresholdForm" class="space-y-5">
+                @csrf
+                @method('PUT')
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="description" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Nama Status <span class="text-rose-500">*</span>
+                        </label>
+                        <select id="description" name="description" required
+                                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border {{ $errors->has('description') ? 'border-rose-400' : 'border-slate-200' }} text-xs text-slate-800 focus:bg-white focus:border-sage-600 focus:outline-none">
+                            <option value="">Pilih Status</option>
+                            <option value="warning" {{ old('description', $threshold->description) == 'warning' ? 'selected' : '' }}>Warning (Waspada)</option>
+                            <option value="danger" {{ old('description', $threshold->description) == 'danger' ? 'selected' : '' }}>Danger (Bahaya)</option>
+                            <option value="critical" {{ old('description', $threshold->description) == 'critical' ? 'selected' : '' }}>Critical (Kritis)</option>
+                        </select>
+                        @error('description')
+                            <p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
-                    <h4>{{ number_format($threshold->min_value, 1) }}</h4>
-                    <small class="text-muted">Current Minimum Magnitude</small>
+
+                    <div>
+                        <label for="min_value" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Nilai Minimum <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex">
+                            <input type="number" id="min_value" name="min_value" value="{{ old('min_value', $threshold->min_value) }}"
+                                   step="0.1" min="0" max="10" required
+                                   class="w-full px-3.5 py-2.5 rounded-l-2xl bg-slate-50 border {{ $errors->has('min_value') ? 'border-rose-400' : 'border-slate-200' }} text-xs font-mono text-slate-800 focus:bg-white focus:border-sage-600 focus:outline-none">
+                            <span class="px-3 py-2.5 rounded-r-2xl bg-slate-100 border border-l-0 border-slate-200 text-[11px] font-mono text-slate-500 flex items-center whitespace-nowrap">
+                                Skala / G
+                            </span>
+                        </div>
+                        @error('min_value')
+                            <p class="text-[11px] text-rose-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
-                <div class="current-settings">
-                    <div class="setting-item">
-                        <i class="fas fa-bell mr-2 {{ $threshold->notification_enabled ? 'text-success' : 'text-secondary' }}"></i>
-                        <span>Notifications: {{ $threshold->notification_enabled ? 'Enabled' : 'Disabled' }}</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="color" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Warna Indikator <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex items-center gap-3">
+                            <input type="color" id="color" name="color" value="{{ old('color', $threshold->color) }}"
+                                   oninput="document.getElementById('colorHexText').textContent = this.value"
+                                   class="w-12 h-10 rounded-xl border border-slate-200 cursor-pointer bg-white p-1">
+                            <span id="colorHexText" class="text-xs font-mono text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                                {{ old('color', $threshold->color) }}
+                            </span>
+                        </div>
                     </div>
-                    <div class="setting-item">
-                        <i class="fas fa-bolt mr-2 {{ $threshold->auto_alert ? 'text-danger' : 'text-warning' }}"></i>
-                        <span>Auto-Alert: {{ $threshold->auto_alert ? 'Enabled' : 'Disabled' }}</span>
-                    </div>
-                    <div class="setting-item">
-                        <i class="fas fa-sort-numeric-down mr-2 text-info"></i>
-                        <span>Priority: {{ $threshold->priority }}</span>
+
+                    <div>
+                        <label for="priority" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            Prioritas (1 = Tertinggi)
+                        </label>
+                        <input type="number" id="priority" name="priority" value="{{ old('priority', $threshold->priority) }}" min="1" max="999"
+                               class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border {{ $errors->has('priority') ? 'border-rose-400' : 'border-slate-200' }} text-xs font-mono text-slate-800 focus:bg-white focus:border-sage-600 focus:outline-none">
                     </div>
                 </div>
 
-                @if($threshold->notification_message)
-                <div class="mt-4">
-                    <h6>Current Message:</h6>
-                    <div class="alert alert-light small">
-                        {{ $threshold->notification_message }}
+                <!-- Notification Settings -->
+                <div class="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+                    <h3 class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-sage-600"></i> Pengaturan Notifikasi & Sirine
+                    </h3>
+
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="notification_enabled" name="notification_enabled" value="1"
+                               {{ old('notification_enabled', $threshold->notification_enabled) ? 'checked' : '' }}
+                               class="w-4 h-4 mt-0.5 rounded border-slate-300 text-sage-600 focus:ring-sage-500">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-700 block">Aktifkan Notifikasi Peringatan</span>
+                            <span class="text-[11px] text-slate-400">Kirim notifikasi saat sensor menyentuh ambang batas ini.</span>
+                        </div>
+                    </label>
+
+                    <div>
+                        <label for="notification_message" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Template Pesan Notifikasi
+                        </label>
+                        <textarea id="notification_message" name="notification_message" rows="3"
+                                  class="w-full px-3.5 py-2.5 rounded-2xl bg-white border {{ $errors->has('notification_message') ? 'border-rose-400' : 'border-slate-200' }} text-xs text-slate-800 focus:border-sage-600 focus:outline-none">{{ old('notification_message', $threshold->notification_message) }}</textarea>
+                        <p class="text-[10px] text-slate-400 font-mono mt-1">Placeholder: {magnitude}, {location}, {device}, {time}</p>
                     </div>
+
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="auto_alert" name="auto_alert" value="1"
+                               {{ old('auto_alert', $threshold->auto_alert) ? 'checked' : '' }}
+                               class="w-4 h-4 mt-0.5 rounded border-slate-300 text-sage-600 focus:ring-sage-500">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-700 block">Aktifkan Auto-Alert Sirine</span>
+                            <span class="text-[11px] text-slate-400">Picu alarm bahaya secara otomatis tanpa konfirmasi manual.</span>
+                        </div>
+                    </label>
                 </div>
-                @endif
-            </div>
+
+                <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
+                    <a href="{{ route('thresholds.index') }}" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+                        Batal
+                    </a>
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
         </div>
 
-        <!-- Impact Warning -->
-        <div class="card border-left-warning shadow">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-warning">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>Important Notice
-                </h6>
-            </div>
-            <div class="card-body">
-                <p class="small">
-                    <strong>Changing threshold values may affect:</strong>
-                </p>
-                <ul class="small">
-                    <li>Existing earthquake event classifications</li>
-                    <li>Alert triggers and notifications</li>
-                    <li>Historical data analysis</li>
-                    <li>System reports and statistics</li>
-                </ul>
-                <p class="small text-muted mt-3">
-                    Consider updating related configurations if you change magnitude values significantly.
-                </p>
+        <div class="lg:col-span-4 space-y-5">
+            <div class="bg-white rounded-3xl p-6 soft-card-shadow border border-slate-100 space-y-4">
+                <h3 class="text-sm font-bold text-slate-800">Informasi Parameter</h3>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1.5">
+                    <span class="inline-block px-4 py-1 rounded-full text-xs font-bold font-mono text-white" style="background-color: {{ $threshold->color }};">
+                        {{ strtoupper($threshold->description) }}
+                    </span>
+                    <div class="text-2xl font-black text-slate-800 font-mono">&ge; {{ number_format($threshold->min_value, 1) }}</div>
+                </div>
+                <div class="space-y-2 text-[11px] text-slate-500 font-mono pt-2 border-t border-slate-100">
+                    <div class="flex justify-between">
+                        <span>Dibuat:</span>
+                        <span class="text-slate-700">{{ $threshold->created_at->format('d M Y H:i:s') }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Diperbarui:</span>
+                        <span class="text-slate-700">{{ $threshold->updated_at->format('d M Y H:i:s') }}</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 @endsection
-
-@push('styles')
-<style>
-    .current-status .badge {
-        border-radius: 20px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .current-settings {
-        border-top: 1px solid #e3e6f0;
-        padding-top: 15px;
-    }
-
-    .setting-item {
-        display: flex;
-        align-items: center;
-        margin-bottom: 10px;
-        padding: 8px;
-        background: #f8f9fa;
-        border-radius: 6px;
-    }
-
-    .setting-item:last-child {
-        margin-bottom: 0;
-    }
-
-    input[type="color"] {
-        border: 1px solid #ced4da;
-        border-radius: 4px;
-    }
-
-    #colorPreview {
-        border: 1px solid #ced4da;
-        border-left: none;
-    }
-</style>
-@endpush
-
-@push('scripts')
-<script>
-    // Update color preview
-    document.getElementById('color').addEventListener('input', function() {
-        document.getElementById('colorPreview').style.backgroundColor = this.value;
-    });
-
-    // Reset form to original values
-    function resetForm() {
-        Swal.fire({
-            title: 'Reset Changes?',
-            text: 'This will revert all changes to original values.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Yes, reset!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                document.getElementById('thresholdForm').reset();
-                document.getElementById('colorPreview').style.backgroundColor = '{{ $threshold->color }}';
-                Swal.fire(
-                    'Reset!',
-                    'All changes have been reverted.',
-                    'success'
-                );
-            }
-        });
-    }
-
-    // Form validation
-    document.getElementById('thresholdForm').addEventListener('submit', function(e) {
-        const description = document.getElementById('description').value;
-        const magnitude = document.getElementById('min_value').value;
-
-        if (!description || !magnitude) {
-            e.preventDefault();
-            Swal.fire('Error!', 'Please fill all required fields.', 'error');
-            return;
-        }
-
-        // Check if magnitude value has changed significantly
-        const originalMagnitude = {{ $threshold->min_value }};
-        const newMagnitude = parseFloat(magnitude);
-
-        if (Math.abs(newMagnitude - originalMagnitude) > 1.0) {
-            e.preventDefault();
-            Swal.fire({
-                title: 'Significant Change Detected',
-                text: `You're changing the magnitude from ${originalMagnitude} to ${newMagnitude}. This may affect many earthquake event classifications. Are you sure?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#d33',
-                confirmButtonText: 'Yes, proceed!',
-                cancelButtonText: 'Review Changes'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    // Re-submit the form
-                    document.getElementById('thresholdForm').submit();
-                }
-            });
-            return false;
-        }
-
-        // Show loading
-        const submitBtn = this.querySelector('button[type="submit"]');
-        const originalText = submitBtn.innerHTML;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Updating...';
-        submitBtn.disabled = true;
-
-        // Allow form submission
-        return true;
-    });
-</script>
-@endpush
