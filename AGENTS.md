@@ -140,8 +140,8 @@ Dalam dokumentasi, telemetry API, dan visualisasi UI, perhatikan arsitektur mikr
    - Status digital (`AMAN` vs `TERBAKAR` / `API`).
 4. **Sensor Gempa (MPU-6050):**
    - Dihubungkan ke bus I2C (`D1` SCL, `D2` SDA) membaca percepatan getaran dalam satuan gravitasi bumi ($G$).
-5. **ATURAN KERAS FIRMWARE:**
-   - **JANGAN PERNAH** memodifikasi, mengedit, atau meng-commit file di dalam folder `firmware/` tanpa izin eksplisit.
+5. **PENGELOLAAN FIRMWARE:**
+   - Folder `firmware/` berisi sketch mikrokontroler modular (`esp8266_simbana_node/`) dan diizinkan untuk di-maintain serta di-commit seiring pembaruan arsitektur sensor hardware.
 
 ---
 

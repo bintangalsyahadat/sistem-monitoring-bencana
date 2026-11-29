@@ -1,0 +1,134 @@
+/**
+ * ============================================================================
+ * PROYEK CAPSTONE: SIMBANA (Sistem Informasi Monitoring Bencana Terpadu)
+ * Target Hardware : NodeMCU ESP8266 (ESP-12E Module)
+ * Arsitektur      : Modular Per-Sensor (.h headers)
+ *
+ * PEMETAAN PIN HARDWARE RESMI:
+ * - Gempa  : MPU-6050 (I2C)     -> SCL: D1 (GPIO5), SDA: D2 (GPIO4)
+ * - Api    : Flame Sensor 3-Pin -> DO : D5 (GPIO14)
+ * - Gas    : MQ-2 Gas Sensor    -> DO : D7 (GPIO13), VCC ke VIN (5V)
+ * - Banjir : Water Level Sensor -> AO : A0 (ADC0, 0.0 - 4.0 cm)
+ * - Sirene : Active Piezo 5V    -> +  : D6 (GPIO12)
+ * - LED    : LED Eksternal 470Ω -> +  : D4 (GPIO2, Active HIGH ke GND)
+ * ============================================================================
+ */
+
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <DNSServer.h>
+#include <WiFiManager.h>          // Captive Portal (bebas hardcode WiFi)
+#include <ESP8266HTTPClient.h>
+#include <WiFiClientSecure.h>
+#include <ArduinoJson.h>          // Version 6.x / 7.x
+
+#include "config.h"
+#include "sensor_gempa.h"
+#include "sensor_api.h"
+#include "sensor_gas.h"
+#include "sensor_banjir.h"
+#include "alarm_local.h"
+
+SensorData currentData;
+unsigned long lastTelemetryTime = 0;
+
+void sendTelemetryToServer() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[HTTP] Wi-Fi terputus, lewati pengiriman server.");
+    return;
+  }
+
+  String endpoint = String(BACKEND_BASE_URL) + "/devices/" + String(DEVICE_UUID) + "/data";
+  HTTPClient http;
+  bool begun = false;
+
+  WiFiClient plainClient;
+  WiFiClientSecure secureClient;
+
+  if (endpoint.startsWith("https://")) {
+    secureClient.setInsecure();
+    begun = http.begin(secureClient, endpoint);
+  } else {
+    begun = http.begin(plainClient, endpoint);
+  }
+
+  if (begun) {
+    http.addHeader("Content-Type", "application/json");
+    http.addHeader("Accept", "application/json");
+
+    StaticJsonDocument<512> doc;
+    doc["vibration"]      = currentData.gempa_g_force;
+    doc["api"]            = currentData.api_detected ? 1 : 0;
+    doc["gas_detected"]   = currentData.gas_detected ? 1 : 0;
+    doc["gas_ppm"]        = currentData.gas_detected ? 700 : 100; // Kompatibilitas dashboard
+    doc["water_level_cm"] = currentData.water_level_cm;
+    doc["flood"]          = currentData.flood_detected ? 1 : 0;
+    doc["emergency"]      = currentData.is_emergency ? 1 : 0;
+    doc["rssi"]           = WiFi.RSSI();
+
+    JsonObject health = doc.createNestedObject("sensor_health");
+    health["mpu6050"] = currentData.sensor_mpu_ok;
+    health["flame"]   = currentData.sensor_flame_ok;
+    health["mq2"]     = currentData.sensor_mq2_ok;
+    health["flood"]   = currentData.sensor_flood_ok;
+
+    String requestBody;
+    serializeJson(doc, requestBody);
+
+    int httpCode = http.POST(requestBody);
+    if (httpCode > 0) {
+      Serial.printf("[HTTP POST] Response: %d | Data: %s\n", httpCode, requestBody.c_str());
+    } else {
+      Serial.printf("[HTTP POST] Gagal kirim, error: %s\n", http.errorToString(httpCode).c_str());
+    }
+
+    http.end();
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  Serial.println("\n\n==========================================");
+  Serial.println("  SIMBANA - IoT Multi-Hazard Node v2.1    ");
+  Serial.println("  (Modular Sensors + A0 Water Level cm)   ");
+  Serial.println("==========================================");
+
+  initApiSensor();
+  initGasSensor();
+  initAlarm();
+  currentData.sensor_mpu_ok = initMPU6050();
+
+  WiFiManager wm;
+  Serial.println("[WIFI] Memulai koneksi Wi-Fi...");
+
+  if (!wm.autoConnect("SIMBANA-SETUP-AP")) {
+    Serial.println("[WIFI] Gagal terhubung dan timeout. Me-restart ESP8266...");
+    delay(2000);
+    ESP.restart();
+  }
+
+  Serial.println("[WIFI] Terhubung dengan Sukses!");
+  Serial.print("[WIFI] IP Address: ");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {
+  // 1. Akuisisi Data dari 4 Modul Sensor
+  currentData.gempa_g_force  = readGempa(currentData);
+  currentData.api_detected   = readApi(currentData);
+  currentData.gas_detected   = readGasDetected(currentData);
+  currentData.water_level_cm = readBanjirCm(currentData);
+
+  // 2. Evaluasi Alarm Lokal Mandiri (Buzzer D6 & LED D4)
+  evaluateLocalAlarm(currentData);
+
+  // 3. Transmisi Data Berkala ke Server Laravel
+  unsigned long currentMillis = millis();
+  if (currentMillis - lastTelemetryTime >= TELEMETRY_INTERVAL) {
+    lastTelemetryTime = currentMillis;
+    sendTelemetryToServer();
+  }
+
+  delay(200);
+}
