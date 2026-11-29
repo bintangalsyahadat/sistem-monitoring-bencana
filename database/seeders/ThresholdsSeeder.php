@@ -12,32 +12,32 @@ class ThresholdsSeeder extends Seeder
         // Clear existing thresholds
         Threshold::truncate();
 
-        // Create default thresholds
+        // Create default MPU-6050 G-Force thresholds
         $thresholds = [
             [
-                'min_value' => 3.0,
+                'min_value' => 0.25,
                 'description' => 'warning',
                 'color' => '#ffc107',
                 'notification_enabled' => true,
-                'notification_message' => 'Warning: Earthquake magnitude {magnitude} detected at {location}. Be prepared.',
+                'notification_message' => 'Waspada: Getaran gempa {magnitude} G terdeteksi di {location}. Harap bersiaga.',
                 'auto_alert' => false,
                 'priority' => 1
             ],
             [
-                'min_value' => 5.0,
+                'min_value' => 0.50,
                 'description' => 'danger',
                 'color' => '#e74a3b',
                 'notification_enabled' => true,
-                'notification_message' => 'DANGER: Strong earthquake magnitude {magnitude} detected at {location}! Take safety precautions immediately.',
+                'notification_message' => 'BAHAYA: Getaran gempa kuat {magnitude} G terdeteksi di {location}! Segera lakukan pengamanan.',
                 'auto_alert' => true,
                 'priority' => 2
             ],
             [
-                'min_value' => 7.0,
+                'min_value' => 0.70,
                 'description' => 'critical',
                 'color' => '#dc3545',
                 'notification_enabled' => true,
-                'notification_message' => 'CRITICAL: Major earthquake magnitude {magnitude} detected! EVACUATE if necessary. Location: {location}',
+                'notification_message' => 'KRITIS: Getaran gempa ekstrem {magnitude} G terdeteksi di {location}! SEGERA EVAKUASI.',
                 'auto_alert' => true,
                 'priority' => 3
             ]

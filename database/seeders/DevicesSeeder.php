@@ -32,6 +32,7 @@ class DevicesSeeder extends Seeder
                     'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
+                    'water_level_cm' => 0.0,
                     'global_status' => 'NORMAL',
                     'wifi_rssi' => null,
                 ]
@@ -52,6 +53,7 @@ class DevicesSeeder extends Seeder
                     'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
+                    'water_level_cm' => 0.0,
                     'global_status' => 'NORMAL',
                     'wifi_rssi' => null,
                 ]
@@ -72,6 +74,7 @@ class DevicesSeeder extends Seeder
                     'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
+                    'water_level_cm' => 0.0,
                     'global_status' => 'NORMAL',
                     'wifi_rssi' => null,
                 ]
@@ -92,6 +95,7 @@ class DevicesSeeder extends Seeder
                     'gas_ppm' => 0,
                     'gas_status' => 'SAFE',
                     'flood_detected' => false,
+                    'water_level_cm' => 0.0,
                     'global_status' => 'NORMAL',
                     'wifi_rssi' => null,
                 ]

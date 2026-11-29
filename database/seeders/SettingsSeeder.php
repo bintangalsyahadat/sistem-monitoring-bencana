@@ -25,19 +25,19 @@ class SettingsSeeder extends Seeder
             // General Settings
             [
                 'key' => 'system_name',
-                'value' => 'EQMonitor - Earthquake Monitoring System',
+                'value' => 'SIMBANA - Sistem Informasi Monitoring Bencana Terpadu',
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'key' => 'system_email',
-                'value' => 'noreply@eqmonitor.com',
+                'value' => 'noreply@simbana.id',
                 'created_at' => now(),
                 'updated_at' => now()
             ],
             [
                 'key' => 'alert_email',
-                'value' => 'alerts@eqmonitor.com',
+                'value' => 'alerts@simbana.id',
                 'created_at' => now(),
                 'updated_at' => now()
             ],

@@ -103,7 +103,6 @@
                             <th class="py-3 px-4 text-center">Koneksi</th>
                             <th class="py-3 px-4 text-center">Izin Node</th>
                             <th class="py-3 px-4 text-center">Kondisi</th>
-                            <th class="py-3 px-4 text-center">Role Akses</th>
                             <th class="py-3 px-4 text-center">Aksi</th>
                         </tr>
                     </thead>
@@ -112,7 +111,14 @@
                             <tr class="hover:bg-slate-50/70 transition">
                                 <!-- Nama Perangkat -->
                                 <td class="py-3.5 px-4">
-                                    <div class="font-bold text-slate-800">{{ $device->device_name }}</div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-slate-800">{{ $device->device_name }}</span>
+                                        @if($device->owner_id !== Auth::id())
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 inline-flex items-center gap-1">
+                                                <i class="fa-solid fa-user-group text-[9px]"></i> Dibagikan
+                                            </span>
+                                        @endif
+                                    </div>
                                     <span class="text-[10px] text-slate-400 block mt-0.5">
                                         @if($device->last_seen)
                                             Aktif: {{ $device->last_seen->diffForHumans() }}
@@ -177,19 +183,6 @@
                                     @else
                                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                             AMAN
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <!-- Role -->
-                                <td class="py-3.5 px-4 text-center">
-                                    @if($device->owner_id === Auth::id())
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 flex items-center justify-center gap-1 mx-auto w-fit">
-                                            <i class="fa-solid fa-crown text-amber-500 text-[9px]"></i> Owner
-                                        </span>
-                                    @else
-                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-700 flex items-center justify-center gap-1 mx-auto w-fit">
-                                            <i class="fa-solid fa-user-group text-[9px]"></i> Shared
                                         </span>
                                     @endif
                                 </td>

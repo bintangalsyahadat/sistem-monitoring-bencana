@@ -10,11 +10,29 @@ use Carbon\Carbon;
 class DeviceLogController extends Controller
 {
     /**
+     * Mengembalikan daftar device_id yang boleh diakses user (null untuk admin = semua).
+     */
+    private function accessibleDeviceIds()
+    {
+        $user = auth()->user();
+        if ($user && $user->role === 'admin') {
+            return null;
+        }
+
+        return Device::accessibleBy(auth()->id())->pluck('id');
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
+        $accessibleIds = $this->accessibleDeviceIds();
         $query = DeviceLog::with('device');
+
+        if ($accessibleIds !== null) {
+            $query->whereIn('device_id', $accessibleIds);
+        }
 
         // Apply filters
         if ($request->filled('device_id')) {
@@ -48,17 +66,25 @@ class DeviceLogController extends Controller
 
         $logs = $query->paginate(20)->withQueryString();
 
+        $baseQuery = DeviceLog::query();
+        if ($accessibleIds !== null) {
+            $baseQuery->whereIn('device_id', $accessibleIds);
+        }
+
         $stats = [
-            'total' => DeviceLog::count(),
-            'today' => DeviceLog::whereDate('logged_at', today())->count(),
-            'online' => DeviceLog::where('status', 'online')->count(),
-            'offline' => DeviceLog::where('status', 'offline')->count(),
-            'avg_magnitude' => DeviceLog::avg('magnitude') ?? 0,
-            'max_magnitude' => DeviceLog::max('magnitude') ?? 0,
-            'min_magnitude' => DeviceLog::min('magnitude') ?? 0,
+            'total' => (clone $baseQuery)->count(),
+            'today' => (clone $baseQuery)->whereDate('logged_at', today())->count(),
+            'online' => (clone $baseQuery)->where('status', 'online')->count(),
+            'offline' => (clone $baseQuery)->where('status', 'offline')->count(),
+            'avg_magnitude' => (clone $baseQuery)->avg('magnitude') ?? 0,
+            'max_magnitude' => (clone $baseQuery)->max('magnitude') ?? 0,
+            'min_magnitude' => (clone $baseQuery)->min('magnitude') ?? 0,
         ];
 
-        $devices = Device::where('status', 'aktif')->get();
+        $devices = ($accessibleIds !== null
+            ? Device::whereIn('id', $accessibleIds)
+            : Device::query()
+        )->where('status', 'aktif')->get();
 
         return view('device-logs.index', compact('logs', 'stats', 'devices'));
     }
@@ -109,6 +135,11 @@ class DeviceLogController extends Controller
      */
     public function show(DeviceLog $deviceLog)
     {
+        $accessibleIds = $this->accessibleDeviceIds();
+        if ($accessibleIds !== null && !$accessibleIds->contains($deviceLog->device_id)) {
+            abort(403, 'Anda tidak memiliki akses ke log perangkat ini.');
+        }
+
         $deviceLog->load('device');
 
         // Get similar logs (same device, same day)
@@ -243,7 +274,12 @@ class DeviceLogController extends Controller
             'status' => ['nullable', 'in:online,offline,all']
         ]);
 
+        $accessibleIds = $this->accessibleDeviceIds();
         $query = DeviceLog::with('device');
+
+        if ($accessibleIds !== null) {
+            $query->whereIn('device_id', $accessibleIds);
+        }
 
         if ($request->device_id) {
             $query->where('device_id', $request->device_id);
@@ -451,7 +487,12 @@ class DeviceLogController extends Controller
      */
     public function datatable(Request $request)
     {
+        $accessibleIds = $this->accessibleDeviceIds();
         $query = DeviceLog::with('device');
+
+        if ($accessibleIds !== null) {
+            $query->whereIn('device_id', $accessibleIds);
+        }
 
         // Search
         if ($request->filled('search.value')) {
@@ -598,6 +639,11 @@ class DeviceLogController extends Controller
 
     public function byDevice($deviceId)
 {
+    $accessibleIds = $this->accessibleDeviceIds();
+    if ($accessibleIds !== null && !$accessibleIds->contains((int) $deviceId)) {
+        abort(403, 'Anda tidak memiliki akses ke perangkat ini.');
+    }
+
     $device = Device::findOrFail($deviceId);
 
     $logs = DeviceLog::where('device_id', $deviceId)

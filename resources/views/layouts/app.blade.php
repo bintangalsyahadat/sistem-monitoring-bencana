@@ -198,7 +198,7 @@
                 <div id="userDropdownContent" class="hidden absolute right-0 top-12 w-48 bg-white rounded-2xl soft-card-shadow border border-slate-100 py-2 text-xs z-50">
                     <div class="px-4 py-2 border-b border-slate-100">
                         <div class="font-bold text-slate-800 truncate">{{ Auth::user()->name ?? 'Bintang Al' }}</div>
-                        <div class="text-[10px] text-slate-400 capitalize">{{ Auth::user()->role ?? 'Administrator' }}</div>
+                        <div class="text-[10px] text-slate-400 font-mono truncate">{{ Auth::user()->email ?? '' }}</div>
                     </div>
                     <a href="{{ route('profile.show') }}" class="flex items-center gap-2 px-4 py-2 text-slate-700 hover:bg-slate-50 transition">
                         <i class="fa-solid fa-user-gear text-slate-400 w-4"></i> Profil Saya

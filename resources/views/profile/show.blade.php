@@ -40,11 +40,6 @@
                 <div>
                     <h3 class="text-base font-bold text-slate-800">{{ Auth::user()->name }}</h3>
                     <p class="text-xs text-slate-400 font-mono mt-0.5">{{ Auth::user()->email }}</p>
-                    <div class="mt-2.5">
-                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ Auth::user()->role === 'admin' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-sage-50 text-sage-700 border border-sage-200' }}">
-                            <i class="fa-solid fa-shield mr-1"></i> {{ Auth::user()->role ?? 'Staff' }}
-                        </span>
-                    </div>
                 </div>
 
                 <div class="pt-4 border-t border-slate-100 text-xs text-left space-y-2.5">
@@ -93,7 +88,7 @@
                     </div>
                     <div class="md:col-span-2 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
                         <span class="text-slate-400 text-[11px] block">Alamat / Lokasi Tugas</span>
-                        <span class="text-slate-800 font-medium block">{{ Auth::user()->full_address ?? 'Universitas Nusantara PGRI Kediri' }}</span>
+                        <span class="text-slate-800 font-medium block">{{ Auth::user()->full_address ?? 'Belum diatur' }}</span>
                     </div>
                 </div>
 

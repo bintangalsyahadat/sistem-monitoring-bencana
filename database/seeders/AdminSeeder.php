@@ -14,9 +14,9 @@ class AdminSeeder extends Seeder
     public function run(): void
     {
         $admin = User::updateOrCreate(
-            ['email' => 'admin@eqmonitor.com'],
+            ['email' => 'admin@simbana.id'],
             [
-                'name' => 'Admin',
+                'name' => 'Administrator SIMBANA',
                 'password' => Hash::make('password123'),
                 'role' => 'admin',
                 'phone' => '+62123456789',
@@ -27,16 +27,16 @@ class AdminSeeder extends Seeder
                 'email_notifications' => true,
                 'sms_notifications' => false,
                 'push_notifications' => true,
-                'language' => 'en',
-                'bio' => 'System Administrator',
+                'language' => 'id',
+                'bio' => 'Pengelola Platform SIMBANA',
                 'email_verified_at' => now()
             ]
         );
 
         $user = User::updateOrCreate(
-            ['email' => 'user@eqmonitor.com'],
+            ['email' => 'user@simbana.id'],
             [
-                'name' => 'Test User',
+                'name' => 'Pengguna Demo',
                 'password' => Hash::make('password123'),
                 'role' => 'user',
                 'phone' => '+628987654321',
@@ -48,7 +48,7 @@ class AdminSeeder extends Seeder
                 'sms_notifications' => false,
                 'push_notifications' => true,
                 'language' => 'id',
-                'bio' => 'Regular user for testing',
+                'bio' => 'Akun pengguna standar SIMBANA',
                 'email_verified_at' => now()
             ]
         );

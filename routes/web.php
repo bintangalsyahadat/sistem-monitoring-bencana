@@ -75,6 +75,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/devices/offline', [DeviceController::class, 'offlineDevices'])
         ->name('devices.offline');
     Route::resource('devices', DeviceController::class)->except('updateStatus', 'heartbeat', 'generateQrCode', 'offlineDevices');
+
+    // Device Logs (Read & Export scoped per-user via Device::accessibleBy)
+    Route::get('/device-logs', [DeviceLogController::class, 'index'])->name('device-logs.index');
+    Route::get('/device-logs/export', [DeviceLogController::class, 'export'])->name('device-logs.export');
+    Route::get('/device-logs/device/{device}', [DeviceLogController::class, 'byDevice'])->name('device-logs.by-device');
+    Route::get('/device-logs/{deviceLog}', [DeviceLogController::class, 'show'])->whereNumber('deviceLog')->name('device-logs.show');
 });
 
 // ==================== USER-SPECIFIC ROUTES (NON-ADMIN) ====================
@@ -129,17 +135,14 @@ Route::middleware(['auth', AdminMiddleware::class])->group(function () {
         ->name('earthquake-events.statistics');
     Route::resource('earthquake-events', EarthquakeEventController::class)->except('byDevice', 'simulate', 'export', 'chartData', 'recentEvents', 'statistics');
 
-    // Device Logs Routes
-
-    Route::get('/device-logs/device/{device}', [DeviceLogController::class, 'byDevice'])->name('device-logs.by-device');
+    // Device Logs Routes (Admin Management)
     Route::post('/device-logs/clear-old', [DeviceLogController::class, 'clearOldLogs'])->name('device-logs.clear-old');
-    Route::get('/device-logs/export', [DeviceLogController::class, 'export'])->name('device-logs.export');
     Route::post('/device-logs/simulate', [DeviceLogController::class, 'simulate'])->name('device-logs.simulate');
     Route::get('/device-logs/chart-data/{device?}', [DeviceLogController::class, 'chartData'])->name('device-logs.chart-data');
     Route::get('/device-logs/recent', [DeviceLogController::class, 'recentLogs'])->name('device-logs.recent');
     Route::get('/device-logs/statistics', [DeviceLogController::class, 'statistics'])->name('device-logs.statistics');
     Route::get('/device-logs/device/{device}/health', [DeviceLogController::class, 'deviceHealth'])->name('device-logs.health');
-    Route::resource('device-logs', DeviceLogController::class)->except('byDevice', 'clearOldLogs', 'export', 'simulate', 'chartData', 'recentLogs', 'statistics', 'deviceHealth');
+    Route::resource('device-logs', DeviceLogController::class)->except('index', 'show', 'byDevice', 'clearOldLogs', 'export', 'simulate', 'chartData', 'recentLogs', 'statistics', 'deviceHealth');
 
     // Threshold Settings Routes
     Route::post('/thresholds/order', [ThresholdController::class, 'updateOrder'])
