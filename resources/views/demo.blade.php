@@ -898,7 +898,7 @@
                 }
                 var qVal = document.getElementById('s' + i + 'QuakeVal'); if (qVal) qVal.textContent = '-- G';
                 var fVal = document.getElementById('s' + i + 'FireVal'); if (fVal) { fVal.textContent = 'OFFLINE'; fVal.className = 'font-bold text-slate-400 font-mono'; }
-                var gVal = document.getElementById('s' + i + 'GasVal'); if (gVal) { gVal.textContent = '-- PPM'; gVal.className = 'font-bold text-slate-400 font-mono'; }
+                var gVal = document.getElementById('s' + i + 'GasVal'); if (gVal) { gVal.textContent = 'OFFLINE'; gVal.className = 'font-bold text-slate-400 font-mono'; }
                 var wVal = document.getElementById('s' + i + 'WaterVal'); if (wVal) wVal.textContent = '-- cm';
 
                 var b = document.getElementById('badgeNode' + i);

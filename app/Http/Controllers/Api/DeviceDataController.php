@@ -40,8 +40,10 @@ class DeviceDataController extends Controller
         $validator = Validator::make($request->all(), [
             'vibration'      => ['required', 'numeric', 'min:0'],
             'api'            => ['required', 'in:0,1'],
-            'gas_ppm'        => ['required', 'numeric', 'min:0'],
-            'flood'          => ['required', 'in:0,1'],
+            'gas_ppm'        => ['required_without:gas_detected', 'nullable', 'numeric', 'min:0'],
+            'gas_detected'   => ['nullable', 'in:0,1'],
+            'flood'          => ['required_without:water_level_cm', 'nullable', 'in:0,1'],
+            'water_level_cm' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'emergency'      => ['nullable', 'in:0,1'],
             'rssi'           => ['nullable', 'numeric'],
             'sensor_health'  => ['nullable', 'array'],
@@ -61,8 +63,29 @@ class DeviceDataController extends Controller
 
         $vibration = (float) $request->input('vibration');
         $apiDetected = (bool) $request->input('api');
-        $gasPpm = (int) $request->input('gas_ppm');
-        $floodDetected = (bool) $request->input('flood');
+
+        // Gas: mendukung MQ-2 Digital DO (gas_detected) maupun legacy gas_ppm
+        if ($request->has('gas_detected')) {
+            $gasDetected = (bool) $request->input('gas_detected');
+            $gasPpm = $request->filled('gas_ppm')
+                ? (int) $request->input('gas_ppm')
+                : ($gasDetected ? 700 : 100);
+        } else {
+            $gasPpm = (int) $request->input('gas_ppm', 0);
+            $gasDetected = ($gasPpm >= 600);
+        }
+
+        // Banjir: mendukung Water Level Analog A0 (water_level_cm) maupun legacy flood (0/1)
+        if ($request->has('water_level_cm') && $request->input('water_level_cm') !== null) {
+            $waterLevelCm = round((float) $request->input('water_level_cm'), 1);
+            $floodDetected = $request->has('flood')
+                ? ((bool) $request->input('flood') || $waterLevelCm >= 2.5)
+                : ($waterLevelCm >= 2.5);
+        } else {
+            $floodDetected = (bool) $request->input('flood', 0);
+            $waterLevelCm = $floodDetected ? 3.2 : 0.0;
+        }
+
         $emergency = (bool) $request->input('emergency', 0);
         $wifiRssi = $request->input('rssi');
 
@@ -115,6 +138,7 @@ class DeviceDataController extends Controller
                 'gas_status'      => $gasStatus,
                 'sensor_mq2_ok'   => $sensorMq2Ok,
                 'flood_detected'  => $floodDetected,
+                'water_level_cm'  => $waterLevelCm,
                 'sensor_flood_ok' => $sensorFloodOk,
                 'global_status'   => $globalStatus,
                 'wifi_rssi'       => $wifiRssi,
@@ -148,7 +172,7 @@ class DeviceDataController extends Controller
                 'gempa' => ['value' => $vibration, 'status' => $gempaStatus, 'hardware_ok' => $sensorMpuOk],
                 'api'   => ['detected' => $apiDetected, 'hardware_ok' => $sensorFlameOk],
                 'gas'   => ['ppm' => $gasPpm, 'status' => $gasStatus, 'hardware_ok' => $sensorMq2Ok],
-                'banjir'=> ['detected' => $floodDetected, 'hardware_ok' => $sensorFloodOk],
+                'banjir'=> ['detected' => $floodDetected, 'water_level_cm' => $waterLevelCm, 'hardware_ok' => $sensorFloodOk],
             ]
         ], 200);
     }
@@ -248,7 +272,9 @@ class DeviceDataController extends Controller
                     'gas_status'      => $live->gas_status,
                     'sensor_mq2_ok'   => (bool) $live->sensor_mq2_ok,
                     'flood_detected'  => (bool) $live->flood_detected,
-                    'flood_depth_cm'  => round(((int)$live->flood_detected * 3.2), 1),
+                    'flood_depth_cm'  => $live->water_level_cm !== null
+                        ? round((float) $live->water_level_cm, 1)
+                        : round(((int)$live->flood_detected * 3.2), 1),
                     'sensor_flood_ok' => (bool) $live->sensor_flood_ok,
                     'global_status'   => $live->global_status,
                     'wifi_rssi'       => $live->wifi_rssi,

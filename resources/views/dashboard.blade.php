@@ -187,7 +187,8 @@
                         $fireText = $t->api_detected ? 'TERBAKAR' : 'AMAN';
                         $gasPpm = $t->gas_ppm ?? 0;
                         $gasText = ($t->gas_status === 'DANGER' || $gasPpm >= 600) ? 'BOCOR' : 'SAFE';
-                        $waterVal = $t->flood_detected ? '3.2 cm' : '0.0 cm';
+                        $waterDepth = $t->water_level_cm !== null ? (float) $t->water_level_cm : ($t->flood_detected ? 3.2 : 0.0);
+                        $waterVal = number_format($waterDepth, 1) . ' cm';
                         $isDanger = ($t->global_status === 'DANGER' || $t->gempa_status === 'DANGER' || $t->api_detected || $t->gas_status === 'DANGER' || $t->flood_detected);
                         $dotClass = 'sensor-dot-ok';
                     } else {
@@ -389,7 +390,9 @@
                     @php
                         $isKOnline = $devK->last_seen && \Carbon\Carbon::parse($devK->last_seen)->diffInSeconds(now()) <= 30;
                         $tK = optional($devK)->telemetryLive;
-                        $waterCmK = ($isKOnline && $tK) ? ($tK->flood_detected ? '3.2 cm' : '0.0 cm') : '--';
+                        $waterCmK = ($isKOnline && $tK)
+                            ? number_format($tK->water_level_cm !== null ? (float) $tK->water_level_cm : ($tK->flood_detected ? 3.2 : 0.0), 1) . ' cm'
+                            : '--';
                     @endphp
                     <div class="flex flex-col items-center gap-1.5 flex-1 min-w-[76px] max-w-[100px] cursor-pointer group" onclick="selectStation('{{ $devK->uuid }}')" title="{{ $devK->device_name }} — {{ $devK->location_name }}">
                         <div id="ringBar-{{ $devK->uuid }}" class="w-full max-w-[44px] bg-slate-100 rounded-full h-20 flex flex-col justify-between p-1 relative overflow-hidden ring-1 ring-slate-200 transition-all">
@@ -538,7 +541,7 @@
             quake: '{{ ($isNodeOnline && $t) ? number_format($t->gempa_g_force, 2) : "--" }}',
             fire: '{{ ($isNodeOnline && $t) ? ($t->api_detected ? "TERBAKAR" : "AMAN") : "OFFLINE" }}',
             gas: '{{ ($isNodeOnline && $t) ? (($t->gas_status === "DANGER" || $t->gas_ppm >= 600) ? "BOCOR" : "SAFE") : "--" }}',
-            flood: '{{ ($isNodeOnline && $t) ? ($t->flood_detected ? "3.2" : "0.0") : "--" }}',
+            flood: '{{ ($isNodeOnline && $t) ? number_format($t->water_level_cm !== null ? (float) $t->water_level_cm : ($t->flood_detected ? 3.2 : 0.0), 1) : "--" }}',
             desc: '{{ addslashes($d->location_name) }}'
         }{{ !$loop->last ? ',' : '' }}
         @endforeach
