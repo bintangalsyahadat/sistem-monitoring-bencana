@@ -385,13 +385,16 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LATEST INCIDENTS AUDIT TRAIL (6 COLS) -->
-        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-base font-bold text-slate-800">Catatan Insiden Terkini <span class="text-xs font-normal text-slate-400 ml-1">Live Audit Trail</span></h3>
+        <div class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 pr-2">
+                    <h3 class="text-base font-bold text-slate-800 flex flex-wrap items-baseline gap-x-1.5">
+                        <span>Catatan Insiden Terkini</span>
+                        <span class="text-xs font-normal text-slate-400">Live Audit Trail</span>
+                    </h3>
                     <p class="text-xs text-slate-400 mt-0.5">Peringatan otomatis saat sensor melampaui batas aman.</p>
                 </div>
-                <a href="{{ route('device-logs.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition" title="Buka Riwayat Lengkap">
+                <a href="{{ route('device-logs.index') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition whitespace-nowrap flex-shrink-0" title="Buka Riwayat Lengkap">
                     <span>Semua Log</span>
                     <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </a>
@@ -439,17 +442,17 @@
         </div>
 
         <!-- EXPANDED GIS SPATIAL MAP (6 COLS) -->
-        <div class="lg:col-span-6 bg-white rounded-3xl p-6 soft-card-shadow flex flex-col justify-between space-y-3">
-            <div class="flex items-center justify-between">
-                <div>
+        <div class="lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-3">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0 pr-2">
                     <h3 class="text-base font-bold text-slate-800">Peta Spasial GIS Multi-Kampus</h3>
-                    <p class="text-[11px] text-slate-400">Sebaran koordinat 5 stasiun EWS universitas.</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sebaran koordinat 5 stasiun EWS universitas.</p>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sage-50 text-sage-700 font-bold border border-sage-200">
+                <div class="flex items-center space-x-2 flex-shrink-0">
+                    <span class="hidden sm:inline-block text-[10px] font-mono px-2.5 py-1 rounded-full bg-sage-50 text-sage-700 font-bold border border-sage-200 whitespace-nowrap">
                         Auto-Pan & Zoom
                     </span>
-                    <a href="{{ route('devices.index') }}" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition" title="Buka Manajemen Node">
+                    <a href="{{ route('devices.index') }}" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs transition flex-shrink-0" title="Buka Manajemen Node">
                         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>
                 </div>

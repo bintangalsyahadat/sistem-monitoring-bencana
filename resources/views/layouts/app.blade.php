@@ -89,8 +89,11 @@
         }
         .sidebar-icon-btn.active {
             background-color: #ffffff;
-            color: #30695a;
+            color: #30695a !important;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+        }
+        .sidebar-icon-btn.active span {
+            color: #30695a !important;
         }
 
         @media (max-width: 1023px) {
@@ -111,11 +114,26 @@
                 transform: translateX(0);
             }
             .sidebar-icon-btn {
-                width: 100%;
-                justify-content: flex-start;
-                padding-left: 14px;
-                padding-right: 14px;
-                gap: 12px;
+                width: 100% !important;
+                height: 44px !important;
+                justify-content: flex-start !important;
+                padding-left: 14px !important;
+                padding-right: 14px !important;
+                gap: 12px !important;
+            }
+            .sidebar-icon-btn i {
+                flex-shrink: 0;
+            }
+            .sidebar-icon-btn span {
+                display: inline-block !important;
+                color: rgba(255, 255, 255, 0.85);
+            }
+            .sidebar-icon-btn:hover span {
+                color: #ffffff;
+            }
+            .sidebar-icon-btn.active span {
+                color: #30695a !important;
+                font-weight: 700;
             }
         }
 
