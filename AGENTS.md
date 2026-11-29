@@ -8,15 +8,15 @@
 ---
 
 ## 🎯 1. Ringkasan Eksekutif & Karakteristik Platform
-SIMBANA adalah sistem Early Warning System (EWS) dan monitoring kebencanaan multirisk real-time berbasis Internet of Things (IoT) untuk lingkungan kampus/gedung terpadu. Sistem memonitor 4 potensi bahaya utama secara terpisah:
+SIMBANA adalah platform **SaaS Multi-Tenant** Early Warning System (EWS) dan monitoring kebencanaan multirisk real-time berbasis Internet of Things (IoT) untuk lingkungan kampus, gedung terpadu, maupun instansi mandiri. Setiap pengguna terdaftar dapat mendaftarkan, memantau, dan membagikan akses node EWS miliknya secara dinamis. Sistem memonitor 4 potensi bahaya utama secara terpisah:
 1. **Gempa Bumi** (Akselerometer MPU-6050 via I2C Bus)
 2. **Kebakaran / Nyala Api** (Flame Sensor Digital DO)
 3. **Kebocoran Gas** (MQ-2 Gas Sensor Digital DO)
 4. **Banjir / Genangan Air** (Water Level Sensor Analog A0)
 
-Aplikasi memiliki dua mode operasional tampilan:
-- **/dashboard**: Berjalan 100% menggunakan data real dari database dan sensor IoT nyata via live polling AJAX (`GET /api/v1/telemetry/live-all` tiap 2.5 detik). Jika tidak ada data telemetry masuk dalam 30 detik terakhir, sistem secara jujur menampilkan status **OFFLINE** / Node Terputus.
-- **/demo**: Lingkungan presentasi / simulasi interaktif mandiri yang terisolasi dari database produksi, dilengkapi **Panel Skenario Bahaya** (Aman, Gempa 0.92G, Api Terdeteksi, Gas Bocor, Banjir 3.4cm, Bahaya Ganda, dan Semua Offline) untuk demonstrasi visual tanpa membutuhkan alat fisik aktif.
+Aplikasi memiliki dua mode operasional tampilan (keduanya membutuhkan autentikasi login):
+- **/dashboard**: Berjalan 100% menggunakan data real dari database yang terisolasi per akun (`Device::accessibleBy(auth()->id())`) dan sensor IoT nyata via live polling AJAX (`GET /telemetry/live-all` tiap 2.5 detik). Jika tidak ada data telemetry masuk dalam 30 detik terakhir, sistem secara jujur menampilkan status **OFFLINE** / Node Terputus.
+- **/demo**: Lingkungan presentasi / simulasi interaktif mandiri (5 node kampus simulasi) yang terisolasi dari database produksi, dilengkapi **Panel Skenario Bahaya** (Aman, Gempa 0.92G, Api Terdeteksi, Gas Bocor, Banjir 3.4cm, Bahaya Ganda, dan Semua Offline) untuk demonstrasi visual tanpa membutuhkan alat fisik aktif.
 
 ---
 
@@ -50,12 +50,48 @@ Semua halaman (termasuk **Landing Page**, **Dashboard**, **Demo**, dan modul CRU
 - **Card Sedang / Sub-komponen / Input / Button:** `rounded-2xl` (`1.25rem` / `20px`).
 - **Pills / Badges / Tags:** `rounded-full` (`9999px`).
 
-### D. Shadow & Layering
-- Gunakan soft shadow halus yang tidak kotor:
+### D. Shadow, Layering & Konfigurasi Tailwind Standar
+- Gunakan soft shadow halus (`.soft-card-shadow`, konsisten dengan `layouts/app.blade.php` & `layouts/guest.blade.php`):
   ```css
-  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+  .soft-card-shadow {
+      box-shadow: 0 4px 25px -4px rgba(112, 144, 176, 0.12), 0 2px 8px -2px rgba(112, 144, 176, 0.06);
+  }
   ```
-- Di Tailwind: `shadow-sm` atau custom class `.soft-card-shadow`. Hindari penggunaan `shadow-2xl` hitam pekat.
+- Hindari penggunaan `shadow-2xl` hitam pekat atau class Bootstrap legacy (`card-header`, `col-md-`, `btn-primary`, dll).
+- Gunakan **Tailwind CSS CDN** + **Font Awesome 6.5.1** dengan `tailwind.config` standar berikut agar token seperti `bg-sage-600`, `text-sage-700`, `bg-appbg`, dan `font-mono` seragam di semua halaman:
+  ```html
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+      tailwind.config = {
+          theme: {
+              extend: {
+                  colors: {
+                      appbg: '#f5f7fb',
+                      sage: {
+                          50: '#f0f7f5',
+                          100: '#dceee9',
+                          200: '#bcddd4',
+                          500: '#4e9381',
+                          600: '#3d7c6c',
+                          700: '#326659',
+                          800: '#2a5349',
+                      },
+                      amberchip: '#f8d264',
+                  },
+                  fontFamily: {
+                      sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+                      mono: ['"JetBrains Mono"', 'monospace'],
+                  },
+                  borderRadius: {
+                      '2xl': '1.25rem',
+                      '3xl': '1.75rem',
+                      '4xl': '2.25rem',
+                  }
+              }
+          }
+      }
+  </script>
+  ```
 
 ### E. Format Waktu & Jam (Strict Rule)
 - **Wajib menggunakan format 24 jam dengan pemisah titik dua (colon `:`):** `HH:mm:ss` (Contoh: `14:35:10 WIB`, `Live Synced (14:35:10)`).
@@ -63,24 +99,32 @@ Semua halaman (termasuk **Landing Page**, **Dashboard**, **Demo**, dan modul CRU
 
 ---
 
-## 🚀 3. Panduan Khusus Developer Landing Page (`/` atau `welcome.blade.php`)
+## 🚀 3. Panduan Khusus Developer Landing Page (`resources/views/landing/*`)
+
+> **⚠️ Catatan Penting Lokasi File:**
+> Route `/` ditangani oleh `LandingController@index` yang merender **`resources/views/landing/index.blade.php`** dengan layout **`resources/views/layouts/landing.blade.php`** (bukan `welcome.blade.php`). Halaman publik lainnya adalah `landing/features.blade.php`, `landing/about.blade.php`, dan `landing/contact.blade.php`.
+> Saat ini `layouts/landing.blade.php` dan `landing/*.blade.php` masih berisi template **Bootstrap legacy** ("Earthquake Monitoring System" / SW-420), sehingga **harus dirombak total** menggunakan Tailwind CSS CDN dan Design System SIMBANA (lihat `layouts/guest.blade.php` sebagai referensi gaya).
 
 Bagi developer yang mengerjakan halaman **Landing Page / Public Portal**:
 1. **Kesan Pertama (Hero Section):**
    - Gunakan latar canvas `#f5f7fb` dengan aksen dekoratif organic blob halus berwarna sage green (`#3d7c6c`/`#f0f7f5`) dan aksen gold soft (`#fed049`).
    - Sediakan tombol Call-to-Action (CTA):
-     - **"Buka Live Dashboard"** (Menuju `/dashboard` - Primary button `bg-[#3d7c6c] hover:bg-[#326659] text-white rounded-2xl`).
-     - **"Coba Simulasi EWS"** (Menuju `/demo` - Secondary button `bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-2xl`).
-2. **Fitur Showcase (4 Pilar Sensor):**
+     - **"Buka Live Dashboard"** (Menuju `route('dashboard')` / `/dashboard` - Primary button `bg-[#3d7c6c] hover:bg-[#326659] text-white rounded-2xl`).
+     - **"Coba Simulasi EWS"** (Menuju `route('demo')` / `/demo` - Secondary button `bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-2xl`).
+     - *Catatan Auth:* `/dashboard` dan `/demo` dilindungi middleware `auth` (pengunjung yang belum login akan diarahkan ke `/login`). Sertakan juga alur **Daftar Akun (`/register`)** atau **Masuk (`/login`)** untuk onboarding pengguna baru SaaS.
+2. **Fitur Showcase (4 Pilar Sensor & SaaS Multi-Node):**
    - Tampilkan 4 pilar sensor terpisah:
-     1. *Deteksi Dini Gempa (Akselerasi 3-Axis & G-Force)*
-     2. *Deteksi Nyala Api Dini (Optik Inframerah Flame)*
-     3. *Monitoring Kebocoran Gas & Asap (MQ-2 Threshold)*
-     4. *Pemantauan Ketinggian Air & Banjir (Multi-titik Kampus K1-K5)*
+     1. *Deteksi Dini Gempa (Akselerasi 3-Axis MPU-6050 & G-Force)*
+     2. *Deteksi Nyala Api Dini (Optik Inframerah Flame Sensor DO)*
+     3. *Monitoring Kebocoran Gas & Asap (MQ-2 Digital Threshold)*
+     4. *Pemantauan Ketinggian Air & Banjir (Water Level Analog A0, 0.0–4.0 cm)*
+   - Tonjolkan kemampuan **Multi-Node Dinamis (SaaS Multi-Tenant)**: pengguna dapat mendaftarkan banyak node EWS mandiri (`Tambahkan Node`), memantau peta GIS real-time, serta membagikan akses node ke anggota tim.
 3. **Komponen Header & Footer:**
    - Navigasi atas rounded floating bar atau sticky glassmorphism.
-   - Logo SIMBANA dengan icon badge berlatar gold `#fed049` dan tipografi Plus Jakarta Sans bold.
-   - Tautan navigasi: Beranda, Fitur Sistem, Peta Titik EWS, Dashboard Live, Mode Demo, dan Dokumentasi.
+   - Logo SIMBANA dengan icon badge berlatar gold `#fed049` (`fa-shapes`) dan tipografi Plus Jakarta Sans bold.
+   - Tautan navigasi yang sesuai dengan route tersedia:
+     - Publik: **Beranda** (`route('landing')`), **Fitur Sistem** (`route('features')`), **Tentang** (`route('about')`), **Kontak** (`route('contact')`).
+     - Akses Aplikasi: **Masuk** (`route('login')`), **Daftar** (`route('register')`), serta **Dashboard** (`route('dashboard')`) / **Mode Demo** (`route('demo')`) saat user sudah login (`@auth`).
 4. **Desain Responsif:**
    - Desain wajib mobile-first dan rapi di viewport smartphone (360px - 414px) hingga desktop widescreen (1440px+).
 
@@ -102,13 +146,25 @@ Dalam dokumentasi, telemetry API, dan visualisasi UI, perhatikan arsitektur mikr
 ---
 
 ## 🗂️ 5. Struktur Route Aplikasi
-- `GET /` : Landing Page Public (Portal informasi, edukasi bencana, CTA)
-- `GET /dashboard` : Dashboard Operasional Real-time (Data riil MySQL + ESP8266 Live)
-- `GET /demo` : Environment Demo/Simulasi EWS Interaktif (Panel kendali skenario bahaya)
-- `GET /devices` : Manajemen Perangkat Node EWS Kampus
-- `GET /device-logs` : Riwayat Log Telemetry & Kejadian Bencana
-- `GET /thresholds` : Pengaturan Ambang Batas Peringatan Dini
-- `GET /api/v1/telemetry/live-all` : REST Endpoint polling telemetry aktif semua node
+- **Public Landing Routes (`LandingController`):**
+  - `GET /` (`route('landing')`) : Landing Page utama (`landing/index.blade.php`)
+  - `GET /features` (`route('features')`) : Halaman detail fitur sensor (`landing/features.blade.php`)
+  - `GET /about` (`route('about')`) : Halaman tentang sistem (`landing/about.blade.php`)
+  - `GET /contact` (`route('contact')`) : Halaman kontak (`landing/contact.blade.php`)
+- **Auth Routes (Laravel Breeze):**
+  - `GET /login`, `GET /register` : Halaman masuk & registrasi akun SaaS
+- **Authenticated App Routes (`auth`):**
+  - `GET /dashboard` (`route('dashboard')`, `auth` + `verified`) : Dashboard Operasional Real-time (Data riil MySQL per-user + ESP8266 Live)
+  - `GET /demo` (`route('demo')`, `auth`) : Environment Demo/Simulasi EWS Interaktif (Panel kendali skenario bahaya)
+  - `GET /telemetry/live-all` (`route('telemetry.live-all')`, `auth`) : Endpoint polling telemetry aktif khusus node milik/diakses user
+  - `GET /devices` (`route('devices.index')`, `auth`) : Manajemen Perangkat Node EWS & Share Akses
+- **Admin Routes (`auth` + `AdminMiddleware`):**
+  - `GET /device-logs` (`route('device-logs.index')`) : Riwayat Log Telemetry & Kejadian Bencana
+  - `GET /thresholds` (`route('thresholds.index')`) : Pengaturan Ambang Batas Peringatan Dini
+  - `GET /settings`, `GET /analytics`, `GET /activity-logs`, `GET /users`
+- **IoT Hardware API Routes (`routes/api.php`):**
+  - `POST /api/v1/devices/{uuid}/data` : Ingestion telemetry JSON dari ESP8266
+  - `GET /api/v1/telemetry/live-all` : REST Endpoint telemetry publik/eksternal
 
 ---
 
