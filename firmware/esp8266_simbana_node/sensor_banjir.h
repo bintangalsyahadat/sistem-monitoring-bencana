@@ -5,20 +5,21 @@
 
 /**
  * Membaca ketinggian air analog dari Water Level Sensor pada pin A0 (ADC0).
- * Mengembalikan nilai terkalibrasi 0.0 - 4.0 cm.
+ * Status kesehatan sensor (sensor_flood_ok) dideteksi secara dinamis:
+ * Jika pin A0 kosong (tanpa kabel/sensor terpasang), pembacaan mendekati 0 mutlak.
  */
 inline float readBanjirCm(SensorData& data) {
-  if (!SENSOR_ACTIVE_WATER) {
-    data.sensor_flood_ok = false;
-    return 0.0;
-  }
   int rawADC = analogRead(PIN_WATER_AO); // Rentang 0 - 1023
-  data.sensor_flood_ok = true;
 
+  // Diagnosa dinamis kehadiran sensor:
+  // Pin kosong tanpa sensor membaca 0 mutlak.
+  // Jika sensor dipasang dan mendeteksi air (> WATER_ADC_DRY), sensor otomatis OK.
   if (rawADC <= WATER_ADC_DRY) {
+    data.sensor_flood_ok = (rawADC > 5); // Jika > 5 ADC, ada bias koneksi sensor terpasang
     return 0.0;
   }
 
+  data.sensor_flood_ok = true;
   int clamped = constrain(rawADC, WATER_ADC_DRY, WATER_ADC_MAX);
   float depthCm = ((float)(clamped - WATER_ADC_DRY) / (float)(WATER_ADC_MAX - WATER_ADC_DRY)) * WATER_MAX_CM;
 

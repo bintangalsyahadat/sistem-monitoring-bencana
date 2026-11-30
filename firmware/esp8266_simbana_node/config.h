@@ -15,16 +15,7 @@ const char* DEVICE_UUID = "SIMBANA-NODE-001";
 const char* BACKEND_BASE_URL = "https://simbana.munn.web.id/api/v1";
 
 // ============================================================================
-// 2. STATUS AKTIVASI SENSOR (Hardware Assembly Flags)
-// ============================================================================
-// Atur true hanya jika modul fisiknya sudah ditancapkan ke NodeMCU:
-const bool SENSOR_ACTIVE_MPU6050 = true;  // MPU-6050 (Gempa Bumi) -> Terpasang
-const bool SENSOR_ACTIVE_FLAME   = false; // Flame Sensor (Api) -> Belum dipasang
-const bool SENSOR_ACTIVE_MQ2     = false; // MQ-2 (Gas/Asap) -> Belum dipasang
-const bool SENSOR_ACTIVE_WATER   = false; // Water Level (Air) -> Belum dipasang
-
-// ============================================================================
-// 3. PEMETAAN PIN HARDWARE RESMI (NodeMCU ESP8266)
+// 2. PEMETAAN PIN HARDWARE RESMI (NodeMCU ESP8266)
 // ============================================================================
 // MPU-6050 (I2C) -> SCL: D1 (GPIO5), SDA: D2 (GPIO4)
 #define PIN_I2C_SCL     D1

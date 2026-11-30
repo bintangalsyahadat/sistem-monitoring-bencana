@@ -150,6 +150,12 @@ void loop() {
                   currentData.water_level_cm,
                   currentData.is_emergency ? "BAHAYA (AKTIF!)" : "AMAN");
 
+    Serial.printf("[DIAGNOSTIK] MPU-6050: %s | Flame: %s | MQ-2: %s | Water: %s\n",
+                  currentData.sensor_mpu_ok ? "ONLINE" : "OFFLINE",
+                  currentData.sensor_flame_ok ? "ONLINE" : "OFFLINE",
+                  currentData.sensor_mq2_ok ? "ONLINE" : "OFFLINE",
+                  currentData.sensor_flood_ok ? "ONLINE" : "OFFLINE");
+
     sendTelemetryToServer();
   }
 
