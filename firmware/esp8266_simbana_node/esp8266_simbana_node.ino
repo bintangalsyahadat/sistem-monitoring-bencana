@@ -32,32 +32,40 @@
 SensorData currentData;
 unsigned long lastTelemetryTime = 0;
 
+// Objek HTTP persistent dengan Connection Keep-Alive (Mengurangi lag TLS)
+WiFiClientSecure secureClient;
+HTTPClient http;
+bool secureClientConfigured = false;
+bool httpConnected = false;
+
 void sendTelemetryToServer() {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("[HTTP] Wi-Fi terputus, lewati pengiriman server.");
+    if (httpConnected) {
+      http.end();
+      httpConnected = false;
+    }
     return;
   }
 
   String endpoint = String(BACKEND_BASE_URL) + "/devices/" + String(DEVICE_UUID) + "/data";
-  HTTPClient http;
-  bool begun = false;
 
-  WiFiClient plainClient;
-  WiFiClientSecure secureClient;
-
-  if (endpoint.startsWith("https://")) {
+  if (!secureClientConfigured) {
     secureClient.setInsecure();
     secureClient.setBufferSizes(1024, 512); // PENTING: Mencegah out-of-memory TLS di ESP8266
-    http.setTimeout(4000);
-    begun = http.begin(secureClient, endpoint);
-  } else {
-    http.setTimeout(3000);
-    begun = http.begin(plainClient, endpoint);
+    secureClientConfigured = true;
   }
 
-  if (begun) {
+  if (!httpConnected) {
+    http.setReuse(true); // Aktifkan HTTP Keep-Alive untuk reuse koneksi TLS
+    http.setTimeout(3500);
+    httpConnected = http.begin(secureClient, endpoint);
+  }
+
+  if (httpConnected) {
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
+    http.addHeader("Connection", "keep-alive");
 
     StaticJsonDocument<512> doc;
     doc["vibration"]      = currentData.gempa_g_force;
@@ -78,18 +86,22 @@ void sendTelemetryToServer() {
     String requestBody;
     serializeJson(doc, requestBody);
 
+    unsigned long t0 = millis();
     int httpCode = http.POST(requestBody);
-    if (httpCode > 0) {
-      Serial.printf("[HTTP POST] Response: %d | Data: %s\n", httpCode, requestBody.c_str());
-    } else {
-      Serial.printf("[HTTP POST] Gagal kirim, error: %s\n", http.errorToString(httpCode).c_str());
-    }
+    unsigned long duration = millis() - t0;
 
-    http.end();
+    if (httpCode > 0) {
+      Serial.printf("[HTTP POST] %d OK (%lu ms)\n", httpCode, duration);
+    } else {
+      Serial.printf("[HTTP POST] Gagal: %s (Reconnecting socket...)\n", http.errorToString(httpCode).c_str());
+      http.end();
+      httpConnected = false;
+    }
   }
 }
 
 void setup() {
+  system_update_cpu_freq(160); // Naikkan clock CPU ke 160MHz agar proses enkripsi SSL jauh lebih cepat
   Serial.begin(115200);
   delay(500);
   Serial.println("\n\n==========================================");
