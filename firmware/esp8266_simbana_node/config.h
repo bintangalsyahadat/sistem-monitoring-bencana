@@ -11,8 +11,8 @@ const char* DEVICE_UUID = "SIMBANA-NODE-001";
 
 // Sesuaikan URL backend Laravel Anda:
 // - Lokal : "http://192.168.1.100:8000/api/v1"
-// - Domain: "https://domain-anda.com/api/v1"
-const char* BACKEND_BASE_URL = "http://192.168.1.100:8000/api/v1";
+// - Domain: "https://simbana.munn.web.id/api/v1"
+const char* BACKEND_BASE_URL = "https://simbana.munn.web.id/api/v1";
 
 // ============================================================================
 // 2. PEMETAAN PIN HARDWARE RESMI (NodeMCU ESP8266)
