@@ -10,6 +10,11 @@
 inline void initAlarm() {
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_LED_EXT, OUTPUT);
+
+  // Self-test indikator lokal (150ms): Buzzer beep 1x & LED berkedip saat pertama nyala
+  digitalWrite(PIN_BUZZER, HIGH);
+  digitalWrite(PIN_LED_EXT, HIGH);
+  delay(150);
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_EXT, LOW);
 }

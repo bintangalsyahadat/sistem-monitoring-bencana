@@ -31,7 +31,7 @@ const uint8_t MPU_ADDR = 0x68;
 // ============================================================================
 // 3. AMBANG BATAS (THRESHOLDS) & KALIBRASI SENSOR
 // ============================================================================
-const float THRESHOLD_GEMPA_G_FORCE = 0.50; // Getaran signifikan (G-Force)
+const float THRESHOLD_GEMPA_G_FORCE = 0.25; // Ambang batas getaran responsif (G-Force)
 const float THRESHOLD_BANJIR_CM     = 2.50; // Batas bahaya ketinggian air (cm)
 
 // Kalibrasi ADC Water Level (0 - 1023) -> 0.0 s/d 4.0 cm

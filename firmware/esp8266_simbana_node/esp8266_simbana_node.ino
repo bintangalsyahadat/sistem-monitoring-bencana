@@ -47,8 +47,11 @@ void sendTelemetryToServer() {
 
   if (endpoint.startsWith("https://")) {
     secureClient.setInsecure();
+    secureClient.setBufferSizes(1024, 512); // PENTING: Mencegah out-of-memory TLS di ESP8266
+    http.setTimeout(4000);
     begun = http.begin(secureClient, endpoint);
   } else {
+    http.setTimeout(3000);
     begun = http.begin(plainClient, endpoint);
   }
 
@@ -127,6 +130,14 @@ void loop() {
   unsigned long currentMillis = millis();
   if (currentMillis - lastTelemetryTime >= TELEMETRY_INTERVAL) {
     lastTelemetryTime = currentMillis;
+
+    Serial.printf("[SENSOR LIVE] Gempa: %.3f G | Api: %d | Gas: %d | Banjir: %.1f cm | Alarm: %s\n",
+                  currentData.gempa_g_force,
+                  currentData.api_detected ? 1 : 0,
+                  currentData.gas_detected ? 1 : 0,
+                  currentData.water_level_cm,
+                  currentData.is_emergency ? "BAHAYA (AKTIF!)" : "AMAN");
+
     sendTelemetryToServer();
   }
 
