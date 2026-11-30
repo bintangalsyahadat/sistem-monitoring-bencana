@@ -15,7 +15,7 @@
         <div class="grid gap-5 lg:grid-cols-12">
             <article class="interactive-card group relative min-h-[420px] overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-[#294f45] via-[#3d7c6c] to-[#a5c1a8] text-white soft-card-shadow lg:col-span-7" data-aos="fade-up">
                 <div class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true"><i class="fa-solid fa-building-columns text-8xl"></i></div>
-                <img src="{{ asset('img/simbana_campus_building.jpg') }}" alt="Gedung kampus yang menggunakan sistem pemantauan SIMBANA" class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" onerror="this.style.display='none'">
+                <img src="{{ asset('img/simbana_command_room.jpg') }}" alt="Gedung kampus yang menggunakan sistem pemantauan SIMBANA" class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" onerror="this.style.display='none'">
                 <div class="absolute inset-0 bg-gradient-to-t from-[#17342d]/95 via-[#17342d]/40 to-transparent"></div>
                 <div class="relative flex min-h-[420px] flex-col justify-end p-6 sm:p-9">
                     <h2 class="max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Mengapa Pemantauan Multirisiko Terpadu Penting?</h2>
