@@ -53,7 +53,7 @@ inline float readGempa(SensorData& data) {
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(0x3B);
   Wire.endTransmission(false);
-  Wire.requestFrom(MPU_ADDR, 6, true);
+  Wire.requestFrom((uint8_t)MPU_ADDR, (size_t)6, true);
 
   if (Wire.available() >= 6) {
     AcX = Wire.read() << 8 | Wire.read();

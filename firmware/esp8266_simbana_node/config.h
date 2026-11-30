@@ -20,7 +20,7 @@ const char* BACKEND_BASE_URL = "https://simbana.munn.web.id/api/v1";
 // MPU-6050 (I2C) -> SCL: D1 (GPIO5), SDA: D2 (GPIO4)
 #define PIN_I2C_SCL     D1
 #define PIN_I2C_SDA     D2
-const int MPU_ADDR = 0x68;
+const uint8_t MPU_ADDR = 0x68;
 
 #define PIN_FLAME       D5   // Flame Sensor 3-pin DO (Active LOW)
 #define PIN_GAS_DO      D7   // MQ-2 Gas Sensor DO (Active LOW, VCC ke VIN 5V)
