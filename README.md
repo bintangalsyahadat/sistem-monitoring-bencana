@@ -1,64 +1,78 @@
 # 🛡️ SIMBANA - Sistem Informasi Monitoring Bencana Terpadu
 
-> **Early Warning System (EWS) Multi-Hazard Berbasis Multi-Sensor IoT dan Web Dashboard Real-Time**  
-> Sistem Informasi Pemantauan Bencana Terpadu Berbasis IoT Multi-Node.
+> **Platform Early Warning System (EWS) Berbasis IoT & Web Dashboard Real-Time**  
+> Monitoring 4 Potensi Bahaya (Gempa, Api, Gas, Banjir) dengan NodeMCU ESP8266 & Laravel 12.
 
 ---
 
 ## 📋 Tentang Proyek
 
-**SIMBANA** (*Sistem Informasi Monitoring Bencana Terpadu*) adalah sistem peringatan dini terintegrasi yang memantau **4 jenis potensi ancaman bencana** secara simultan dalam satu kesatuan sistem:
+**SIMBANA** (*Sistem Informasi Monitoring Bencana Terpadu*) adalah platform peringatan dini kebencanaan multirisk *real-time* berbasis **Internet of Things (IoT)** dan aplikasi web (Laravel 12 + MySQL). Setiap pengguna terdaftar dapat mendaftarkan, memantau, dan membagikan akses node EWS miliknya secara dinamis.
 
-1. 🌋 **Gempa Bumi**: Deteksi akselerasi seismik 3-axis ($X, Y, Z$) menggunakan sensor **MPU-6050** (I2C Digital).
-2. 🔥 **Kebakaran / Api**: Deteksi radiasi inframerah lidah api menggunakan **Flame Sensor** (Digital Out).
-3. 💨 **Kebocoran Gas Beracun & Asap**: Pemantauan konsentrasi gas mudah terbakar (LPG/Propana/Asap) menggunakan sensor **MQ-2 / MQ-135** (Analog Out).
-4. 🌊 **Luapan Banjir**: Deteksi genangan/kontak cairan air menggunakan **Sensor Kelembapan / Raindrop Module** dengan komparator LM393 (Digital Out).
+Sistem memantau **4 potensi ancaman bencana** secara terpisah pada setiap node:
 
-Sistem ini dirancang dengan pendekatan arsitektur *multi-tenant* dan *multi-device* yang menghubungkan node instrumen fisik berbasis mikrokontroler **NodeMCU ESP8266** menuju Web Server Backend (**Laravel & MySQL**) secara *real-time*.
+1. 🌋 **Gempa Bumi:** Akselerasi getaran 3-axis ($G$-Force) menggunakan **MPU-6050** via bus **I2C** (`D1` SCL, `D2` SDA).
+2. 🔥 **Kebakaran / Api:** Deteksi nyala api optik inframerah menggunakan **Flame Sensor 3-Pin** (`DO` di `D5`).
+3. 💨 **Kebocoran Gas & Asap:** Deteksi gas mudah terbakar/asap menggunakan **MQ-2 Gas Sensor** (`DO` di `D7`, kalibrasi trimpot, daya `VIN 5V`).
+4. 🌊 **Banjir / Genangan Air:** Pengukuran ketinggian air kontinu (`0.0 – 4.0 cm`, batas bahaya `2.5 cm`) menggunakan **Water Level Sensor** (`AO` di pin analog `A0`).
 
 ---
 
 ## 🚀 Fitur Utama
 
-### 📊 Dashboard & Monitoring Multi-Node Terpusat
-- **Global Overview Multi-Node**: Pemantauan status darurat agregat pada seluruh titik node perangkat secara tersentralisasi.
-- **Live Telemetry Zero-Refresh**: Pembaruan data 4 sensor secara *real-time* via *asynchronous polling* tanpa *reload* halaman.
-- **Peta Spasial GIS (Leaflet.js)**: Pemetaan sebaran node instrumen dengan penanda status interaktif (*Aman / Siaga / Bahaya*).
-- **Grafik Seismogram & Tren Gas (Chart.js)**: Visualisasi fluktuasi getaran dan konsentrasi gas secara dinamis.
-- **Peringatan Darurat Otomatis**: Banner darurat visual dan aktivasi sirene audio lokal (*Active Buzzer fail-safe*) di lokasi kejadian.
+### 📊 Pusat Komando & Monitoring Real-Time (`/dashboard`)
+- **Isolasi Data Per-Akun:** Setiap akun hanya memantau node milik sendiri atau node yang dibagikan kepadanya (`Device::accessibleBy`).
+- **Live Telemetry Polling (2.5 Detik):** Pembaruan data 4 sensor secara otomatis tanpa *reload* halaman (`GET /telemetry/live-all`), lengkap dengan status jujur **ONLINE** / **OFFLINE** (jika tidak ada data masuk > 30 detik).
+- **Visualisasi Level Air & Peta Spasial GIS:** Tabung indikator ketinggian air per node (`0.0 – 4.0 cm`) serta peta interaktif **Leaflet.js** (*Auto-Pan & Zoom*).
+- **Alarm Lokal *Fail-Safe*:** **Active Piezo Buzzer 5V** (`D6`) dan **LED Eksternal + Resistor 470 Ω** (`D4`) otomatis aktif di lokasi saat bahaya terdeteksi, meskipun internet terputus.
 
-### 👥 Multi-User & Device Sharing
-- **Role-Based Access Control (RBAC)**: Pengelolaan hak akses berjenjang (Administrator, Petugas/Dosen, Civitas Akademika).
-- **Device Claiming & Ownership**: Pendaftaran dan pengelolaan kepemilikan alat berbasis identitas UUID perangkat.
-- **Multi-User Access Sharing**: Pemilik utama (*Owner*) dapat membagikan izin pemantauan alat kepada pengguna lain (*Viewer / Operator*) melalui email.
+### 🧪 Mode Simulasi Interaktif (`/demo`)
+- Lingkungan presentasi terpisah (5 node simulasi) yang dilengkapi **Panel Skenario Bahaya** (*Aman*, *Gempa 0.92 G*, *Api Terdeteksi*, *Gas Bocor*, *Banjir 3.4 cm*, *Bahaya Ganda*, dan *Semua Offline*) untuk demonstrasi tanpa alat fisik aktif.
 
-### 📜 Manajemen Insiden & Pelaporan
-- **Pencatatan Insiden Otomatis**: Deteksi pelanggaran ambang batas (*threshold*) yang langsung dibukukan ke riwayat insiden.
-- **Ekspor Dokumen Laporan**: Rekapitulasi catatan kejadian bencana yang dapat diekspor ke format dokumen (PDF/CSV) untuk kebutuhan manajerial.
+### 👥 Manajemen Node & Berbagi Akses (`/devices`, `/device-logs`)
+- **Registrasi Node Mandiri:** Penambahan perangkat fisik berdasarkan `Device UUID` unik, lokasi gedung, dan koordinat GPS.
+- **Share Device Access:** Pemilik (*Owner*) dapat membagikan akses pemantauan node kepada pengguna lain (`Viewer` / `Operator`) melalui email.
+- **Log Insiden Per-User (`/device-logs`):** Riwayat insiden otomatis saat sensor melampaui batas aman, terisolasi per perangkat yang diakses pengguna dan dapat diekspor.
+
+---
+
+## 🔌 Pemetaan Pin Hardware (NodeMCU ESP8266)
+
+Kode firmware modular tersedia di [`firmware/esp8266_simbana_node/`](firmware/esp8266_simbana_node/):
+
+| Komponen | Pin NodeMCU | Tipe Sinyal | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **MPU-6050 (Gempa)** | `D1` (SCL), `D2` (SDA) | Digital I2C | Mengukur deviasi getaran ($G$-Force) |
+| **Flame Sensor 3-Pin (Api)** | `D5` | Digital Out (`DO`) | *Active LOW* saat mendeteksi api |
+| **MQ-2 Gas Sensor** | `D7` | Digital Out (`DO`) | *Active LOW* saat melewati batas trimpot (**VCC ke `VIN 5V`**) |
+| **Water Level (Banjir)** | `A0` | Analog Out (`AO`) | Satu-satunya pin ADC ESP8266 (`0.0 – 4.0 cm`) |
+| **Active Piezo Buzzer 5V** | `D6` | Digital Out | Sirene alarm lokal *fail-safe* |
+| **LED Eksternal + 470 Ω** | `D4` | Digital Out | Indikator bahaya eksternal (`D4` → `470 Ω` → `+ LED -` → `GND`) |
+
+> Lihat detail pustaka Arduino IDE dan petunjuk upload di [`firmware/README.md`](firmware/README.md).
+
+---
 
 ## 📦 Panduan Instalasi & Menjalankan Proyek
 
 ### 1. Prasyarat Sistem
-- PHP >= 8.2
-- Composer >= 2.x
-- Node.js >= 18.x & NPM
-- MySQL Server / MariaDB
+- **PHP >= 8.2**
+- **Composer >= 2.x**
+- **MySQL / MariaDB**
+*(Aplikasi menggunakan Tailwind CSS & Font Awesome via CDN, sehingga tidak memerlukan proses build Node.js/Vite untuk dijalankan).*
 
-### 2. Kloning & Pengaturan Dependensi
+### 2. Kloning & Instalasi Dependensi
 ```bash
-# Salin file konfigurasi environment
 cp .env.example .env
-
-# Pasang dependensi PHP (Composer)
 composer install
-
-# Pasang dependensi Javascript/CSS (NPM)
-npm install
 ```
 
-### 3. Konfigurasi Basis Data & Kunci Aplikasi
-Buka file `.env`, lalu sesuaikan konfigurasi basis data Anda:
+### 3. Konfigurasi Database & Migrasi
+Sesuaikan koneksi database di `.env`:
 ```env
+APP_NAME=SIMBANA
+APP_URL=http://localhost:8000
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -67,27 +81,25 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Jalankan pembuatan application key dan migrasi basis data:
+Jalankan generate key, migrasi, seeder, dan storage link:
 ```bash
-# Generate application encryption key
 php artisan key:generate
-
-# Jalankan migrasi dan seeder
 php artisan migrate --seed
-
-# Buat symbolic link untuk penyimpanan berkas
 php artisan storage:link
 ```
 
 ### 4. Menjalankan Server Lokal
 ```bash
-# Terminal 1: Menjalankan Laravel Backend Server
-php artisan serve
-
-# Terminal 2: Menjalankan Vite Asset Bundler
-npm run dev
+# Gunakan --host=0.0.0.0 agar dapat diakses oleh ESP8266 dalam 1 jaringan Wi-Fi
+php artisan serve --host=0.0.0.0 --port=8000
 ```
-Akses sistem melalui peramban pada alamat: `http://localhost:8000`
+Akses aplikasi melalui browser di `http://localhost:8000`.
+
+### 5. Akun Default (Hasil Seeder)
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Administrator Platform** | `admin@simbana.id` | `password123` |
+| **Pengguna Demo** | `user@simbana.id` | `password123` |
 
 ---
 
@@ -95,22 +107,22 @@ Akses sistem melalui peramban pada alamat: `http://localhost:8000`
 
 | Method | Endpoint | Fungsi |
 | :---: | :--- | :--- |
-| `POST` | `/api/v1/devices/{uuid}/data` | Menerima paket payload telemetri 4 sensor dari ESP8266 |
-| `POST` | `/api/v1/devices/{uuid}/heartbeat` | Pembaruan status *last seen* dan konektivitas perangkat |
-| `GET` | `/api/v1/devices/{uuid}/info` | Memeriksa konfigurasi dan status registrasi perangkat |
-| `GET` | `/api/v1/thresholds` | Mengambil data konfigurasi ambang batas (*threshold*) bahaya |
+| `POST` | `/api/v1/devices/{uuid}/data` | Menerima payload JSON telemetri 4 sensor dari ESP8266 |
+| `GET` | `/api/v1/devices/{uuid}/telemetry` | Mengambil snapshot telemetri terbaru untuk satu perangkat |
+| `GET` | `/telemetry/live-all` | Polling real-time seluruh node yang diakses user (*session auth*) |
+| `GET` | `/api/v1/status` | Memeriksa status layanan server SIMBANA |
 
 ---
 
 ## 👥 Tim Pengembang & Kontributor
-Proyek ini dikembangkan sebagai bagian dari **Capstone Project Program Studi Sistem Informasi**, Program Studi Sistem Informasi.
+Proyek ini dikembangkan sebagai bagian dari **Capstone Project Program Studi Sistem Informasi**.
 
 ---
 
 ## 📄 Acknowledgement & Referensi
-Sistem informasi ini dikembangkan lebih lanjut (*upgraded baseline*) dari arsitektur dasar proyek monitoring gempa sebelumnya:
+Sistem informasi ini dikembangkan lebih lanjut (*upgraded baseline*) dari arsitektur proyek monitoring gempa sebelumnya:
 - **Basis Repositori Acuan:** [dkrpl/Monitoring-Gempa](https://github.com/dkrpl/Monitoring-Gempa) (SIPEGA)
-- **Peningkatan (*Novelty*):** Ekspansi dari sistem monolitik gempa tunggal menjadi arsitektur terpadu *Multi-Hazard Disaster Monitoring* (Gempa MPU-6050, Api, Gas MQ-2, Banjir Kelembapan), integrasi *WiFiManager*, serta implementasi *Multi-Tenant Device Sharing*.
+- **Peningkatan (*Novelty*):** Ekspansi menjadi platform **Monitoring Bencana Multi-Hazard Multi-User** (Gempa MPU-6050, Api Flame DO, Gas MQ-2 DO, Banjir Water Level A0), firmware modular + *WiFiManager* (`SIMBANA-SETUP-AP`), serta kolaborasi *Device Access Sharing*.
 
 ---
 
