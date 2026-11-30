@@ -15,6 +15,10 @@ inline void initGasSensor() {
  * Active LOW saat konsentrasi gas melebihi ambang batas trimpot.
  */
 inline bool readGasDetected(SensorData& data) {
+  if (!SENSOR_ACTIVE_MQ2) {
+    data.sensor_mq2_ok = false;
+    return false;
+  }
   int gasState = digitalRead(PIN_GAS_DO);
   data.sensor_mq2_ok = true;
   return (gasState == LOW);

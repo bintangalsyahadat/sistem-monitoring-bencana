@@ -14,6 +14,10 @@ inline void initApiSensor() {
  * Membaca status nyala api dari Flame Sensor (Active LOW saat api terdeteksi).
  */
 inline bool readApi(SensorData& data) {
+  if (!SENSOR_ACTIVE_FLAME) {
+    data.sensor_flame_ok = false;
+    return false;
+  }
   int flameState = digitalRead(PIN_FLAME);
   data.sensor_flame_ok = true;
   return (flameState == LOW);

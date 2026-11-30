@@ -184,20 +184,26 @@
                     
                     if ($isOnline && $t) {
                         $pga = number_format($t->gempa_g_force ?? 0.00, 2) . ' G';
-                        $fireText = $t->api_detected ? 'TERBAKAR' : 'AMAN';
+                        $fireText = ($t->sensor_flame_ok ?? true) ? ($t->api_detected ? 'TERBAKAR' : 'AMAN') : 'OFFLINE';
                         $gasPpm = $t->gas_ppm ?? 0;
-                        $gasText = ($t->gas_status === 'DANGER' || $gasPpm >= 600) ? 'BOCOR' : 'SAFE';
+                        $gasText = ($t->sensor_mq2_ok ?? true) ? (($t->gas_status === 'DANGER' || $gasPpm >= 600) ? 'BOCOR' : 'SAFE') : 'OFFLINE';
                         $waterDepth = $t->water_level_cm !== null ? (float) $t->water_level_cm : ($t->flood_detected ? 3.2 : 0.0);
-                        $waterVal = number_format($waterDepth, 1) . ' cm';
+                        $waterVal = ($t->sensor_flood_ok ?? true) ? (number_format($waterDepth, 1) . ' cm') : 'OFFLINE';
                         $isDanger = ($t->global_status === 'DANGER' || $t->gempa_status === 'DANGER' || $t->api_detected || $t->gas_status === 'DANGER' || $t->flood_detected);
-                        $dotClass = 'sensor-dot-ok';
+                        $dotQuake = ($t->sensor_mpu_ok ?? true) ? 'sensor-dot-ok' : 'sensor-dot-off';
+                        $dotFire = ($t->sensor_flame_ok ?? true) ? 'sensor-dot-ok' : 'sensor-dot-off';
+                        $dotGas = ($t->sensor_mq2_ok ?? true) ? 'sensor-dot-ok' : 'sensor-dot-off';
+                        $dotWater = ($t->sensor_flood_ok ?? true) ? 'sensor-dot-ok' : 'sensor-dot-off';
                     } else {
                         $pga = '-- G';
                         $fireText = 'OFFLINE';
-                        $gasText = '-- PPM';
-                        $waterVal = '-- cm';
+                        $gasText = 'OFFLINE';
+                        $waterVal = 'OFFLINE';
                         $isDanger = false;
-                        $dotClass = 'sensor-dot-off';
+                        $dotQuake = 'sensor-dot-off';
+                        $dotFire = 'sensor-dot-off';
+                        $dotGas = 'sensor-dot-off';
+                        $dotWater = 'sensor-dot-off';
                     }
                 @endphp
 
@@ -227,28 +233,28 @@
                     <div class="space-y-1 text-[11px] pt-1 border-t border-slate-100 font-mono">
                         <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNodeQuake-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor MPU-6050"></span>
+                                <span id="dotNodeQuake-{{ $nodeUuid }}" class="{{ $dotQuake }}" title="Sensor MPU-6050"></span>
                                 <i class="fa-solid fa-house-crack text-sky-600 w-3 text-center"></i> Gempa
                             </span>
                             <span id="sQuakeVal-{{ $nodeUuid }}" class="font-bold text-slate-700">{{ $pga }}</span>
                         </div>
                         <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNodeFire-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor Flame"></span>
+                                <span id="dotNodeFire-{{ $nodeUuid }}" class="{{ $dotFire }}" title="Sensor Flame"></span>
                                 <i class="fa-solid fa-fire text-rose-500 w-3 text-center"></i> Api
                             </span>
                             <span id="sFireVal-{{ $nodeUuid }}" class="font-bold {{ $fireText === 'TERBAKAR' ? 'text-rose-600' : ($fireText === 'AMAN' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $fireText }}</span>
                         </div>
                         <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNodeGas-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor MQ-2 Gas"></span>
+                                <span id="dotNodeGas-{{ $nodeUuid }}" class="{{ $dotGas }}" title="Sensor MQ-2 Gas"></span>
                                 <i class="fa-solid fa-smog text-amber-500 w-3 text-center"></i> Gas
                             </span>
                             <span id="sGasVal-{{ $nodeUuid }}" class="font-bold {{ $gasText === 'BOCOR' ? 'text-rose-600' : ($gasText === 'SAFE' ? 'text-emerald-600' : 'text-slate-400') }}">{{ $gasText }}</span>
                         </div>
                         <div class="flex items-center justify-between py-0.5 transition-all">
                             <span class="text-slate-500 text-[10px] flex items-center gap-1.5">
-                                <span id="dotNodeWater-{{ $nodeUuid }}" class="{{ $dotClass }}" title="Sensor Water Level"></span>
+                                <span id="dotNodeWater-{{ $nodeUuid }}" class="{{ $dotWater }}" title="Sensor Water Level"></span>
                                 <i class="fa-solid fa-water text-cyan-600 w-3 text-center"></i> Air
                             </span>
                             <span id="sWaterVal-{{ $nodeUuid }}" class="font-bold text-slate-700">{{ $waterVal }}</span>
@@ -280,10 +286,10 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
 
         <!-- CARD 1 (3 COLS): GEMPA BUMI (MPU-6050 I2C) -->
-        <div class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
+        <div id="quakeCardContainer" class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full border border-transparent transition-all">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
+                    <div id="quakeIconBox" class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold transition-all">
                         <i class="fa-solid fa-house-crack"></i>
                     </div>
                     <div>
@@ -641,12 +647,19 @@
                     seismicChart.data.datasets[0].borderColor = '#94a3b8';
                     seismicChart.data.datasets[0].backgroundColor = 'rgba(148, 163, 184, 0.08)';
                 } else {
-                    var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.02;
+                    var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.00;
                     var val = Math.max(0.00, base + (Math.random() * 0.02 - 0.01));
                     data.shift();
                     data.push(val);
-                    seismicChart.data.datasets[0].borderColor = '#4e9381';
-                    seismicChart.data.datasets[0].backgroundColor = 'rgba(78, 147, 129, 0.12)';
+
+                    var isQuakeDanger = (base >= 0.25) || (info && (info.quake_status === 'DANGER' || info.quake_danger));
+                    if (isQuakeDanger) {
+                        seismicChart.data.datasets[0].borderColor = '#e11d48';
+                        seismicChart.data.datasets[0].backgroundColor = 'rgba(225, 29, 72, 0.20)';
+                    } else {
+                        seismicChart.data.datasets[0].borderColor = '#4e9381';
+                        seismicChart.data.datasets[0].backgroundColor = 'rgba(78, 147, 129, 0.12)';
+                    }
                 }
                 seismicChart.update('none');
             }, 1000);
@@ -708,36 +721,68 @@
 
             // Card 1: Gempa
             var quakePga = document.getElementById('quakePgaValue');
-            if (quakePga) quakePga.textContent = isOnline ? qText : '--';
             var quakeLabel = document.getElementById('quakeStatusLabel');
-            if (quakeLabel && info) quakeLabel.textContent = isOnline ? ('Sensor MPU aktif di ' + info.name) : ('Node terputus (' + info.name + ')');
             var quakeHealth = document.getElementById('quakeHealthBadge');
-            if (quakeHealth) {
-                quakeHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
+            var quakeCard = document.getElementById('quakeCardContainer');
+            var quakeIconBox = document.getElementById('quakeIconBox');
+
+            var qValFloat = parseFloat(qText) || 0.0;
+            var isQuakeDanger = isOnline && (qValFloat >= 0.25 || (info && (info.quake_status === 'DANGER' || info.quake_danger)));
+
+            if (!isOnline) {
+                if (quakePga) { quakePga.textContent = '--'; quakePga.className = 'text-2xl font-black text-slate-400 font-mono'; }
+                if (quakeLabel && info) { quakeLabel.textContent = 'Node terputus (' + info.name + ')'; quakeLabel.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'OFFLINE';
+                    quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
+                if (quakeCard) quakeCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold';
+            } else if (isQuakeDanger) {
+                if (quakePga) { quakePga.textContent = qText; quakePga.className = 'text-2xl font-black text-rose-600 font-mono animate-pulse'; }
+                if (quakeLabel && info) { quakeLabel.textContent = '⚠️ Getaran gempa tinggi terdeteksi di ' + info.name; quakeLabel.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'BAHAYA';
+                    quakeHealth.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse';
+                }
+                if (quakeCard) quakeCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce';
+            } else {
+                if (quakePga) { quakePga.textContent = qText; quakePga.className = 'text-2xl font-black text-slate-800 font-mono'; }
+                if (quakeLabel && info) { quakeLabel.textContent = 'Sensor MPU aktif di ' + info.name; quakeLabel.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'READY';
+                    quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                }
+                if (quakeCard) quakeCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold';
             }
 
             // Card 2: Deteksi Api
+            var isFireActive = isOnline && (info ? info.fire_ok !== false : true) && fText !== 'OFFLINE';
             var fireDisp = document.getElementById('fireStatusDisplay');
-            if (fireDisp) fireDisp.textContent = isOnline ? fText : 'OFFLINE';
+            if (fireDisp) fireDisp.textContent = isFireActive ? fText : 'OFFLINE';
             var fireDesc = document.getElementById('fireDesc');
             var fireHealth = document.getElementById('fireHealthBadge');
             var fireWrapper = document.getElementById('fireVisualWrapper');
             var fireIcon = document.getElementById('fireVisualIcon');
             var fireText = document.getElementById('fireVisualText');
 
-            if (fireHealth) {
-                fireHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
-            }
-
-            if (!isOnline) {
-                if (fireDesc && info) fireDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
+            if (!isOnline || !isFireActive) {
+                if (fireHealth) {
+                    fireHealth.textContent = 'OFFLINE';
+                    fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
+                if (fireDesc && info) fireDesc.textContent = isOnline ? 'Modul sensor api belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...';
                 if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-slate-300 text-xl transition-all';
                 if (fireText) { fireText.textContent = 'Sensor Offline'; fireText.className = 'text-xs font-bold text-slate-400'; }
             } else {
                 var isFireDanger = fText.includes('API') || fText.includes('TERBAKAR') || fText.includes('BAHAYA');
+                if (fireHealth) {
+                    fireHealth.textContent = isFireDanger ? 'BAHAYA' : 'READY';
+                    fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isFireDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                }
                 if (isFireDanger) {
                     if (fireDesc && info) fireDesc.textContent = 'Peringatan nyala api aktif di ' + info.name;
                     if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
@@ -752,26 +797,30 @@
             }
 
             // Card 3: Deteksi Gas & Asap (MQ-2 DO)
+            var isGasActive = isOnline && (info ? info.gas_ok !== false : true) && gText !== 'OFFLINE' && gText !== '--';
             var gasDisp = document.getElementById('gasStatusDisplay');
-            if (gasDisp) gasDisp.textContent = isOnline ? (gText.includes('BOCOR') ? 'PEKAT' : 'NORMAL') : 'OFFLINE';
+            if (gasDisp) gasDisp.textContent = isGasActive ? (gText.includes('BOCOR') ? 'PEKAT' : 'NORMAL') : 'OFFLINE';
             var gasDesc = document.getElementById('gasDesc');
             var gasHealth = document.getElementById('gasHealthBadge');
             var gasWrapper = document.getElementById('gasVisualWrapper');
             var gasIcon = document.getElementById('gasVisualIcon');
             var gasText = document.getElementById('gasVisualText');
 
-            if (gasHealth) {
-                gasHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
-            }
-
-            if (!isOnline) {
-                if (gasDesc && info) gasDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
+            if (!isOnline || !isGasActive) {
+                if (gasHealth) {
+                    gasHealth.textContent = 'OFFLINE';
+                    gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
+                if (gasDesc && info) gasDesc.textContent = isOnline ? 'Modul sensor MQ-2 belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...';
                 if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-slate-300 text-xl transition-all';
                 if (gasText) { gasText.textContent = 'Sensor Offline'; gasText.className = 'text-xs font-bold text-slate-400'; }
             } else {
                 var isGasDanger = gText.includes('BOCOR') || gText.includes('PEKAT') || gText.includes('HIGH') || gText.includes('BAHAYA');
+                if (gasHealth) {
+                    gasHealth.textContent = isGasDanger ? 'BAHAYA' : 'READY';
+                    gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isGasDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                }
                 if (isGasDanger) {
                     if (gasDesc && info) gasDesc.textContent = 'Gas mudah terbakar / asap terdeteksi di ' + info.name;
                     if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 animate-pulse';
@@ -786,12 +835,13 @@
             }
 
             // Card 4: Selected Station Water Depth Text
+            var isWaterActive = isOnline && (info ? info.water_ok !== false : true) && wText !== 'OFFLINE' && wText !== '--';
             var waterDisp = document.getElementById('floodDepthValue');
-            if (waterDisp) waterDisp.textContent = isOnline ? wText : '--';
+            if (waterDisp) waterDisp.textContent = isWaterActive ? wText : '--';
             var floodDesc = document.getElementById('floodDesc');
 
             if (floodDesc && info) {
-                floodDesc.textContent = isOnline ? ('Sensor genangan air aktif di ' + info.name) : ('Node terputus (' + info.name + ')');
+                floodDesc.textContent = isWaterActive ? ('Sensor genangan air aktif di ' + info.name) : (isOnline ? ('Modul sensor air belum terhubung di ' + info.name) : ('Node terputus (' + info.name + ')'));
             }
 
             // Map Pan
@@ -914,24 +964,37 @@
                         campusData[uuid].is_online = isOnline;
                         if (isOnline && t) {
                             campusData[uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(2) : '0.00';
-                            campusData[uuid].fire = t.api_detected ? 'TERBAKAR' : 'AMAN';
-                            campusData[uuid].gas = (t.gas_status === 'DANGER' || t.gas_ppm >= 600) ? 'BOCOR' : 'SAFE';
-                            campusData[uuid].flood = (t.flood_depth_cm !== undefined) ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0');
+                            campusData[uuid].quake_status = t.gempa_status;
+                            campusData[uuid].quake_danger = (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.25);
+                            campusData[uuid].fire_ok = (t.sensor_flame_ok !== false);
+                            campusData[uuid].gas_ok = (t.sensor_mq2_ok !== false);
+                            campusData[uuid].water_ok = (t.sensor_flood_ok !== false);
+                            campusData[uuid].fire = t.sensor_flame_ok === false ? 'OFFLINE' : (t.api_detected ? 'TERBAKAR' : 'AMAN');
+                            campusData[uuid].gas = t.sensor_mq2_ok === false ? 'OFFLINE' : ((t.gas_status === 'DANGER' || t.gas_ppm >= 600) ? 'BOCOR' : 'SAFE');
+                            campusData[uuid].flood = t.sensor_flood_ok === false ? 'OFFLINE' : ((t.flood_depth_cm !== undefined) ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0'));
                         } else {
                             campusData[uuid].quake = '--';
+                            campusData[uuid].quake_danger = false;
+                            campusData[uuid].fire_ok = false;
+                            campusData[uuid].gas_ok = false;
+                            campusData[uuid].water_ok = false;
                             campusData[uuid].fire = 'OFFLINE';
-                            campusData[uuid].gas = '--';
+                            campusData[uuid].gas = 'OFFLINE';
                             campusData[uuid].flood = '--';
                         }
                     }
 
                     // Update DOM Node Elements by UUID
                     var qVal = document.getElementById('sQuakeVal-' + uuid);
-                    if (qVal) qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(2) : '0.00') + ' G' : '-- G';
+                    if (qVal) {
+                        var isQuakeDanger = isOnline && t && (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.25);
+                        qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(2) : '0.00') + ' G' : '-- G';
+                        qVal.className = 'font-bold ' + (isQuakeDanger ? 'text-rose-600 animate-pulse' : (isOnline ? 'text-slate-700' : 'text-slate-400'));
+                    }
 
                     var fVal = document.getElementById('sFireVal-' + uuid);
                     if (fVal) {
-                        if (isOnline && t) {
+                        if (isOnline && t && t.sensor_flame_ok !== false) {
                             fVal.textContent = t.api_detected ? 'TERBAKAR' : 'AMAN';
                             fVal.className = 'font-bold ' + (t.api_detected ? 'text-rose-600' : 'text-emerald-600');
                         } else {
@@ -942,38 +1005,40 @@
 
                     var gVal = document.getElementById('sGasVal-' + uuid);
                     if (gVal) {
-                        if (isOnline && t) {
+                        if (isOnline && t && t.sensor_mq2_ok !== false) {
                             var isGasDanger = (t.gas_status === 'DANGER' || t.gas_ppm >= 600);
                             gVal.textContent = isGasDanger ? 'BOCOR' : 'SAFE';
                             gVal.className = 'font-bold ' + (isGasDanger ? 'text-rose-600' : 'text-emerald-600');
                         } else {
-                            gVal.textContent = '-- PPM';
+                            gVal.textContent = 'OFFLINE';
                             gVal.className = 'font-bold text-slate-400 font-mono';
                         }
                     }
 
                     var wVal = document.getElementById('sWaterVal-' + uuid);
                     if (wVal) {
-                        if (isOnline && t) {
+                        if (isOnline && t && t.sensor_flood_ok !== false) {
                             var floodDepth = (t.flood_depth_cm !== undefined ? t.flood_depth_cm.toFixed(1) : (t.flood_detected ? '3.2' : '0.0'));
                             wVal.textContent = floodDepth + ' cm';
+                            wVal.className = 'font-bold ' + (t.flood_detected ? 'text-rose-600' : 'text-slate-700');
                         } else {
-                            wVal.textContent = '-- cm';
+                            wVal.textContent = 'OFFLINE';
+                            wVal.className = 'font-bold text-slate-400 font-mono';
                         }
                     }
 
                     // Sensor health dots
                     var dotQ = document.getElementById('dotNodeQuake-' + uuid);
-                    if (dotQ) dotQ.className = isOnline && t ? (t.sensor_mpu_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+                    if (dotQ) dotQ.className = isOnline && t ? (t.sensor_mpu_ok !== false ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
 
                     var dotF = document.getElementById('dotNodeFire-' + uuid);
-                    if (dotF) dotF.className = isOnline && t ? (t.sensor_flame_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+                    if (dotF) dotF.className = isOnline && t ? (t.sensor_flame_ok ? 'sensor-dot-ok' : 'sensor-dot-off') : 'sensor-dot-off';
 
                     var dotG = document.getElementById('dotNodeGas-' + uuid);
-                    if (dotG) dotG.className = isOnline && t ? (t.sensor_mq2_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+                    if (dotG) dotG.className = isOnline && t ? (t.sensor_mq2_ok ? 'sensor-dot-ok' : 'sensor-dot-off') : 'sensor-dot-off';
 
                     var dotW = document.getElementById('dotNodeWater-' + uuid);
-                    if (dotW) dotW.className = isOnline && t ? (t.sensor_flood_ok ? 'sensor-dot-ok' : 'sensor-dot-err') : 'sensor-dot-off';
+                    if (dotW) dotW.className = isOnline && t ? (t.sensor_flood_ok ? 'sensor-dot-ok' : 'sensor-dot-off') : 'sensor-dot-off';
 
                     // Node Card Status & Highlights
                     var card = document.getElementById('cardStationNode-' + uuid);

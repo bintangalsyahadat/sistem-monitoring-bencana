@@ -8,6 +8,10 @@
  * Mengembalikan nilai terkalibrasi 0.0 - 4.0 cm.
  */
 inline float readBanjirCm(SensorData& data) {
+  if (!SENSOR_ACTIVE_WATER) {
+    data.sensor_flood_ok = false;
+    return 0.0;
+  }
   int rawADC = analogRead(PIN_WATER_AO); // Rentang 0 - 1023
   data.sensor_flood_ok = true;
 
