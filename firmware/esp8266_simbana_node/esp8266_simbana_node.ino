@@ -114,6 +114,22 @@ void setup() {
   initAlarm();
   currentData.sensor_mpu_ok = initMPU6050();
 
+  // --------------------------------------------------------------------------
+  // FITUR RESET WI-FI DENGAN TOMBOL FISIK FLASH (GPIO 0):
+  // Jika tombol FLASH ditekan saat NodeMCU dinyalakan, Wi-Fi otomatis direset!
+  // --------------------------------------------------------------------------
+  pinMode(0, INPUT_PULLUP);
+  if (digitalRead(0) == LOW) {
+    Serial.println("\n[WIFI RESET] Tombol FLASH terdeteksi! Menghapus data Wi-Fi...");
+    WiFiManager wm;
+    wm.resetSettings();
+    for (int i = 0; i < 3; i++) {
+      digitalWrite(PIN_LED_EXT, HIGH); delay(100);
+      digitalWrite(PIN_LED_EXT, LOW); delay(100);
+    }
+    Serial.println("[WIFI RESET] Berhasil direset! Membuka kembali hotspot SIMBANA-SETUP-AP...");
+  }
+
   WiFiManager wm;
   Serial.println("[WIFI] Memulai koneksi Wi-Fi...");
 
@@ -129,6 +145,23 @@ void setup() {
 }
 
 void loop() {
+  // Tombol Fisik FLASH (GPIO 0): Tekan dan tahan 3 detik untuk reset Wi-Fi kapan saja
+  if (digitalRead(0) == LOW) {
+    unsigned long pressStart = millis();
+    while (digitalRead(0) == LOW) {
+      delay(50);
+      if (millis() - pressStart >= 3000) {
+        Serial.println("\n[WIFI RESET] Tombol FLASH ditahan 3 detik! Menghapus data Wi-Fi...");
+        WiFiManager wm;
+        wm.resetSettings();
+        digitalWrite(PIN_BUZZER, HIGH);
+        delay(400);
+        digitalWrite(PIN_BUZZER, LOW);
+        ESP.restart();
+      }
+    }
+  }
+
   // 1. Akuisisi Data dari 4 Modul Sensor
   currentData.gempa_g_force  = readGempa(currentData);
   currentData.api_detected   = readApi(currentData);
