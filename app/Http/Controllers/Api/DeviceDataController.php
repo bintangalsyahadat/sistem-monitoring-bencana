@@ -96,6 +96,19 @@ class DeviceDataController extends Controller
         $sensorMq2Ok   = (bool) ($health['mq2']     ?? $request->input('sensor_mq2_ok', true));
         $sensorFloodOk = (bool) ($health['flood']   ?? $request->input('sensor_flood_ok', true));
 
+        // Safety Gate: Abaikan data bencana jika sensor terkait dilaporkan OFFLINE / Belum Terpasang
+        if (!$sensorFlameOk) {
+            $apiDetected = false;
+        }
+        if (!$sensorMq2Ok) {
+            $gasDetected = false;
+            $gasPpm = 0;
+        }
+        if (!$sensorFloodOk) {
+            $floodDetected = false;
+            $waterLevelCm = 0.0;
+        }
+
         // 3. Evaluasi Ambang Batas (Thresholding Rules)
         // a. Gempa (MPU-6050 Accelerometer): SAFE (< 0.25g), WARNING (0.25 - 0.70g), DANGER (>= 0.70g)
         if ($vibration >= 0.70) {

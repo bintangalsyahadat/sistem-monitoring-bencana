@@ -5,22 +5,42 @@
 
 /**
  * Membaca ketinggian air analog dari Water Level Sensor pada pin A0 (ADC0).
- * Status kesehatan sensor (sensor_flood_ok) dideteksi secara dinamis:
- * Jika pin A0 kosong (tanpa kabel/sensor terpasang), pembacaan mendekati 0 mutlak.
+ * Menggunakan multi-sample anti-noise filter untuk membedakan antara:
+ * 1. Pin kosong/mengambang (terinduksi noise AC/gelombang Wi-Fi) -> Ditolak otomatis.
+ * 2. Sensor air nyata yang terendam (tegangan DC konstan dan stabil).
  */
 inline float readBanjirCm(SensorData& data) {
-  int rawADC = analogRead(PIN_WATER_AO); // Rentang 0 - 1023
+  // Ambil 5 sampel cepat untuk menguji stabilitas tegangan
+  long sum = 0;
+  int minVal = 1023, maxVal = 0;
 
-  // Diagnosa dinamis kehadiran sensor:
-  // Pin kosong tanpa sensor membaca 0 mutlak.
-  // Jika sensor dipasang dan mendeteksi air (> WATER_ADC_DRY), sensor otomatis OK.
-  if (rawADC <= WATER_ADC_DRY) {
-    data.sensor_flood_ok = (rawADC > 5); // Jika > 5 ADC, ada bias koneksi sensor terpasang
+  for (int i = 0; i < 5; i++) {
+    int val = analogRead(PIN_WATER_AO);
+    sum += val;
+    if (val < minVal) minVal = val;
+    if (val > maxVal) maxVal = val;
+    delay(2);
+  }
+
+  // Uji Integritas Sinyal:
+  // Pin kosong yang mengambang memiliki fluktuasi noise liar (> 80 ADC delta).
+  // Sensor air riil memiliki impedansi stabil dengan delta fluktuasi kecil (< 30 ADC).
+  if ((maxVal - minVal) > 70) {
+    data.sensor_flood_ok = false;
     return 0.0;
   }
 
+  int avgADC = sum / 5;
+
+  // Jika sinyal di bawah ambang kering atau mendekati 0
+  if (avgADC <= WATER_ADC_DRY) {
+    data.sensor_flood_ok = false; // Belum ada air / sensor tidak aktif
+    return 0.0;
+  }
+
+  // Sinyal stabil di atas ambang batas: Air nyata terdeteksi
   data.sensor_flood_ok = true;
-  int clamped = constrain(rawADC, WATER_ADC_DRY, WATER_ADC_MAX);
+  int clamped = constrain(avgADC, WATER_ADC_DRY, WATER_ADC_MAX);
   float depthCm = ((float)(clamped - WATER_ADC_DRY) / (float)(WATER_ADC_MAX - WATER_ADC_DRY)) * WATER_MAX_CM;
 
   // Pembulatan 1 angka di belakang koma
