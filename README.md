@@ -98,8 +98,8 @@ Akses aplikasi melalui browser di `http://localhost:8000`.
 ### 5. Akun Default (Hasil Seeder)
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **Administrator Platform** | `admin@simbana.id` | `password123` |
-| **Pengguna Demo** | `user@simbana.id` | `password123` |
+| **User Demo** | `demo@simbana.id` | `password123` |
+| **User Demo 2** | `demo2@simbana.id` | `password123` |
 
 ---
 
