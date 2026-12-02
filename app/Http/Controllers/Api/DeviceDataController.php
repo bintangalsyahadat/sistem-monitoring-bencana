@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\DeviceLog;
 use App\Models\TelemetryLive;
 use App\Models\IncidentLog;
 use Illuminate\Http\Request;
@@ -164,6 +165,25 @@ class DeviceDataController extends Controller
             'last_seen' => now(),
             'status'    => 'aktif'
         ]);
+
+        // 4b. Rekam riwayat ke device_logs (langsung saat bahaya/getaran, atau heartbeat tiap 30 detik)
+        $latestDeviceLog = DeviceLog::where('device_id', $device->id)
+            ->orderBy('logged_at', 'desc')
+            ->first();
+
+        $shouldRecordDeviceLog = $isGlobalDanger
+            || $gempaStatus !== 'SAFE'
+            || !$latestDeviceLog
+            || $latestDeviceLog->logged_at->diffInSeconds(now()) >= 30;
+
+        if ($shouldRecordDeviceLog) {
+            DeviceLog::create([
+                'device_id' => $device->id,
+                'status'    => 'online',
+                'magnitude' => round($vibration, 4),
+                'logged_at' => now(),
+            ]);
+        }
 
         // 5. Pencatatan Otomatis ke incident_logs jika Terjadi Bencana
         $this->recordIncidentsIfNeeded($device, [
