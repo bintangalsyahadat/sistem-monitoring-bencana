@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Earthquake Events - EQMonitor')
+@section('title', 'Earthquake Events - SIMBANA')
 @section('page-title', 'Earthquake Events Monitoring')
 
 @section('action-button')

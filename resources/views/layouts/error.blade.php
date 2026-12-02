@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Error - EQMonitor')</title>
+    <title>@yield('title', 'Error - SIMBANA')</title>
 
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -331,7 +331,7 @@
         <div class="error-footer">
             <p>
                 <i class="fas fa-earth-americas mr-2"></i>
-                Earthquake Monitoring System &copy; {{ date('Y') }}
+                SIMBANA - Sistem Informasi Monitoring Bencana Terpadu &copy; {{ date('Y') }}
                 @hasSection('support-info')
                 | @yield('support-info')
                 @endif

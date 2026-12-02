@@ -43,7 +43,7 @@
 @endsection
 
 @section('support-info')
-    API documentation at docs.eqmonitor.com
+    API documentation at simbana.munn.web.id
 @endsection
 
 @push('styles')

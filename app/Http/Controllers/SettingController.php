@@ -159,9 +159,9 @@ class SettingController extends Controller
 
             // Default values
             $defaults = [
-                'system_name' => 'EQMonitor - Earthquake Monitoring System',
-                'system_email' => 'noreply@eqmonitor.com',
-                'alert_email' => 'alerts@eqmonitor.com',
+                'system_name' => 'SIMBANA - Sistem Informasi Monitoring Bencana Terpadu',
+                'system_email' => 'noreply@simbana.munn.web.id',
+                'alert_email' => 'alerts@simbana.munn.web.id',
                 'alert_sms' => null,
                 'data_retention_days' => 90,
                 'auto_cleanup' => true,

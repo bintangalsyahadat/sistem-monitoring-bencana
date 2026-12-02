@@ -50,7 +50,7 @@
 @endsection
 
 @section('support-info')
-    Request access? Contact admin@eqmonitor.com
+    Request access? Contact admin@simbana.munn.web.id
 @endsection
 
 @push('styles')

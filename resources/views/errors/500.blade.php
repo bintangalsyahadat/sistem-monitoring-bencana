@@ -41,7 +41,7 @@
     <button onclick="window.location.reload()" class="btn-error btn-error-secondary">
         <i class="fas fa-redo mr-2"></i>Try Again
     </button>
-    <a href="mailto:support@eqmonitor.com" class="btn-error btn-error-secondary">
+    <a href="mailto:support@simbana.munn.web.id" class="btn-error btn-error-secondary">
         <i class="fas fa-envelope mr-2"></i>Contact Support
     </a>
 @endsection

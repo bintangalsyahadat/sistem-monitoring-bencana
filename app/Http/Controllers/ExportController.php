@@ -488,7 +488,7 @@ class ExportController extends Controller
 
     private function exportAllCsv($data)
     {
-        $zipFilename = 'eqmonitor-full-export-' . date('Y-m-d-H-i-s') . '.zip';
+        $zipFilename = 'simbana-full-export-' . date('Y-m-d-H-i-s') . '.zip';
         $tempDir = sys_get_temp_dir() . '/export-' . uniqid();
 
         if (!file_exists($tempDir)) {
@@ -527,7 +527,7 @@ class ExportController extends Controller
         }
 
         // Create README file
-        $readme = "Earthquake Monitoring System - Data Export\n";
+        $readme = "SIMBANA - Sistem Informasi Monitoring Bencana Terpadu - Data Export\n";
         $readme .= "Generated on: " . date('Y-m-d H:i:s') . "\n";
         $readme .= "Files included:\n";
         $readme .= "- users.csv: User accounts data\n";
@@ -569,7 +569,7 @@ class ExportController extends Controller
             'yearly' => 'Year,Total Events,Warning Events,Danger Events,Max Magnitude,Avg Magnitude,Device Logs,Total Devices,Total Users'
         ];
 
-        $csvData = "Earthquake Monitoring System - Statistics Report\n";
+        $csvData = "SIMBANA - Sistem Informasi Monitoring Bencana Terpadu - Statistics Report\n";
         $csvData .= "Report Type: " . ucfirst($reportType) . "\n";
         $csvData .= "Period: " . $startDate->format('Y-m-d') . " to " . $endDate->format('Y-m-d') . "\n";
         $csvData .= "Generated on: " . date('Y-m-d H:i:s') . "\n\n";
@@ -809,7 +809,7 @@ class ExportController extends Controller
             });
         }
 
-        $filename = 'eqmonitor-full-export-' . date('Y-m-d-H-i-s') . '.json';
+        $filename = 'simbana-full-export-' . date('Y-m-d-H-i-s') . '.json';
 
         return response()->json($exportData)
             ->header('Content-Type', 'application/json')

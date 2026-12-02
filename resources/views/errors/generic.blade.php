@@ -1,6 +1,6 @@
 @extends('layouts.error')
 
-@section('title', 'Error - EQMonitor')
+@section('title', 'Error - SIMBANA')
 
 @section('error-icon')
     <i class="fas fa-exclamation-triangle"></i>
@@ -44,7 +44,7 @@
 @endsection
 
 @section('support-info')
-    Need help? Contact support@eqmonitor.com
+    Need help? Contact support@simbana.munn.web.id
 @endsection
 
 @push('styles')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Earthquake Event Map - EQMonitor')
+@section('title', 'Earthquake Event Map - SIMBANA')
 @section('page-title', 'Earthquake Events Map')
 
 @section('action-button')
@@ -569,7 +569,7 @@
         initMap();
 
         // Show welcome message for first-time map users
-        const firstMapVisit = !localStorage.getItem('eqmonitor_map_visited');
+        const firstMapVisit = !localStorage.getItem('simbana_map_visited');
         if (firstMapVisit && allEvents.length > 0) {
             setTimeout(() => {
                 Swal.fire({
@@ -592,7 +592,7 @@
                     icon: 'info',
                     confirmButtonText: 'Explore Map'
                 });
-                localStorage.setItem('eqmonitor_map_visited', 'true');
+                localStorage.setItem('simbana_map_visited', 'true');
             }, 1000);
         }
     });

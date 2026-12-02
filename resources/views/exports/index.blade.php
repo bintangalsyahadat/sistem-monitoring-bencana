@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Export Data - EQMonitor')
+@section('title', 'Export Data - SIMBANA')
 @section('page-title', 'Export Data')
 
 @section('content')

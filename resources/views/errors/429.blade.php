@@ -43,7 +43,7 @@
 @endsection
 
 @section('support-info')
-    API limits? Contact api@eqmonitor.com
+    API limits? Contact api@simbana.munn.web.id
 @endsection
 
 @push('styles')

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'User Dashboard - EQMonitor')
-@section('page-title', 'Earthquake Monitoring Dashboard')
+@section('title', 'User Dashboard - SIMBANA')
+@section('page-title', 'Dashboard Monitoring Bencana')
 
 @push('styles')
 <style>
@@ -134,7 +134,7 @@
                             Welcome Back, {{ Auth::user()->name }}!
                         </div>
                         <div class="h5 mb-2 font-weight-bold">
-                            Earthquake Monitoring Dashboard
+                            Dashboard Monitoring Bencana
                         </div>
                         <p class="mb-0">
                             <i class="fas fa-info-circle mr-2"></i>

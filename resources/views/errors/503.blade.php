@@ -41,16 +41,16 @@
     <button onclick="window.location.reload()" class="btn-error btn-error-primary" id="statusCheckBtn">
         <i class="fas fa-sync-alt mr-2"></i>Check Status
     </button>
-    <a href="https://status.eqmonitor.com" target="_blank" class="btn-error btn-error-secondary">
+    <a href="https://simbana.munn.web.id" target="_blank" class="btn-error btn-error-secondary">
         <i class="fas fa-heartbeat mr-2"></i>Status Page
     </a>
-    <a href="mailto:support@eqmonitor.com" class="btn-error btn-error-secondary">
+    <a href="mailto:support@simbana.munn.web.id" class="btn-error btn-error-secondary">
         <i class="fas fa-envelope mr-2"></i>Get Updates
     </a>
 @endsection
 
 @section('support-info')
-    Live status: status.eqmonitor.com
+    Live status: simbana.munn.web.id
 @endsection
 
 @push('styles')
