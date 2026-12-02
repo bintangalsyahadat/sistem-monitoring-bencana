@@ -10,7 +10,7 @@
  * - Gas    : MQ-2 Gas Sensor    -> DO : D7 (GPIO13), VCC ke VIN (5V)
  * - Banjir : Water Level Sensor -> AO : A0 (ADC0, 0.0 - 4.0 cm)
  * - Sirene : Active Piezo 5V    -> +  : D6 (GPIO12)
- * - LED    : LED Eksternal 470Ω -> +  : D4 (GPIO2, Active HIGH ke GND)
+ * - LED    : LED Eksternal 200Ω -> +  : D4 (GPIO2, Active HIGH ke GND)
  * ============================================================================
  */
 

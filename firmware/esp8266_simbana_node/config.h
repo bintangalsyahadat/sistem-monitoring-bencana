@@ -26,7 +26,7 @@ const uint8_t MPU_ADDR = 0x68;
 #define PIN_GAS_DO      D7   // MQ-2 Gas Sensor DO (Active LOW, VCC ke VIN 5V)
 #define PIN_WATER_AO    A0   // Water Level Sensor AO (Analog 0.0 - 4.0 cm)
 #define PIN_BUZZER      D6   // Active Piezo Buzzer 5V (+ ke D6, - ke GND)
-#define PIN_LED_EXT     D4   // LED Eksternal + Resistor 470 Ohm (Active HIGH ke GND)
+#define PIN_LED_EXT     D4   // LED Eksternal + Resistor 200 Ohm (Active HIGH ke GND)
 
 // ============================================================================
 // 3. AMBANG BATAS (THRESHOLDS) & KALIBRASI SENSOR

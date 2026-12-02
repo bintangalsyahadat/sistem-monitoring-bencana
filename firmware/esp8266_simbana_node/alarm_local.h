@@ -4,8 +4,8 @@
 #include "config.h"
 
 /**
- * Inisialisasi aktuator lokal: Active Piezo Buzzer (D6) & LED Eksternal + 470 Ohm (D4).
- * Catatan: LED eksternal terhubung D4 -> Resistor 470 Ohm -> Anoda (+), Katoda (-) -> GND (Active HIGH).
+ * Inisialisasi aktuator lokal: Active Piezo Buzzer (D6) & LED Eksternal + 200 Ohm (D4).
+ * Catatan: LED eksternal terhubung D4 -> Resistor 200 Ohm -> Anoda (+), Katoda (-) -> GND (Active HIGH).
  */
 inline void initAlarm() {
   pinMode(PIN_BUZZER, OUTPUT);

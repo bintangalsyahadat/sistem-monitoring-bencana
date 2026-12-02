@@ -24,7 +24,7 @@ Sistem memantau **4 potensi ancaman bencana** secara terpisah pada setiap node:
 - **Isolasi Data Per-Akun:** Setiap akun hanya memantau node milik sendiri atau node yang dibagikan kepadanya (`Device::accessibleBy`).
 - **Live Telemetry Polling (2.5 Detik):** Pembaruan data 4 sensor secara otomatis tanpa *reload* halaman (`GET /telemetry/live-all`), lengkap dengan status jujur **ONLINE** / **OFFLINE** (jika tidak ada data masuk > 30 detik).
 - **Visualisasi Level Air & Peta Spasial GIS:** Tabung indikator ketinggian air per node (`0.0 – 4.0 cm`) serta peta interaktif **Leaflet.js** (*Auto-Pan & Zoom*).
-- **Alarm Lokal *Fail-Safe*:** **Active Piezo Buzzer 5V** (`D6`) dan **LED Eksternal + Resistor 470 Ω** (`D4`) otomatis aktif di lokasi saat bahaya terdeteksi, meskipun internet terputus.
+- **Alarm Lokal *Fail-Safe*:** **Active Piezo Buzzer 5V** (`D6`) dan **LED Eksternal + Resistor 200 Ω** (`D4`) otomatis aktif di lokasi saat bahaya terdeteksi, meskipun internet terputus.
 
 ### 🧪 Mode Simulasi Interaktif (`/demo`)
 - Lingkungan presentasi terpisah (5 node simulasi) yang dilengkapi **Panel Skenario Bahaya** (*Aman*, *Gempa 0.92 G*, *Api Terdeteksi*, *Gas Bocor*, *Banjir 3.4 cm*, *Bahaya Ganda*, dan *Semua Offline*) untuk demonstrasi tanpa alat fisik aktif.
@@ -47,7 +47,7 @@ Kode firmware modular tersedia di [`firmware/esp8266_simbana_node/`](firmware/es
 | **MQ-2 Gas Sensor** | `D7` | Digital Out (`DO`) | *Active LOW* saat melewati batas trimpot (**VCC ke `VIN 5V`**) |
 | **Water Level (Banjir)** | `A0` | Analog Out (`AO`) | Satu-satunya pin ADC ESP8266 (`0.0 – 4.0 cm`) |
 | **Active Piezo Buzzer 5V** | `D6` | Digital Out | Sirene alarm lokal *fail-safe* |
-| **LED Eksternal + 470 Ω** | `D4` | Digital Out | Indikator bahaya eksternal (`D4` → `470 Ω` → `+ LED -` → `GND`) |
+| **LED Eksternal + 200 Ω** | `D4` | Digital Out | Indikator bahaya eksternal (`D4` → `200 Ω` → `+ LED -` → `GND`) |
 
 > Lihat detail pustaka Arduino IDE dan petunjuk upload di [`firmware/README.md`](firmware/README.md).
 
