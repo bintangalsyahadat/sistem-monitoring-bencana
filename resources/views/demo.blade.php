@@ -164,11 +164,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             @php
                 $campusMeta = [
-                    1 => ['code' => 'K1', 'default_name' => 'Kampus 1 Rektorat', 'uuid' => 'SIMBANA-NODE-001'],
-                    2 => ['code' => 'K2', 'default_name' => 'Kampus 2 FKIP', 'uuid' => 'SIMBANA-NODE-002'],
-                    3 => ['code' => 'K3', 'default_name' => 'Kampus 3 Teknik', 'uuid' => 'SIMBANA-NODE-003'],
-                    4 => ['code' => 'K4', 'default_name' => 'Kampus 4 Ekonomi', 'uuid' => 'SIMBANA-NODE-004'],
-                    5 => ['code' => 'K5', 'default_name' => 'Kampus 5 FIK/FIKS', 'uuid' => 'SIMBANA-NODE-005'],
+                    1 => ['code' => 'K1', 'default_name' => 'Kampus 1', 'uuid' => 'SIMBANA-NODE-001'],
+                    2 => ['code' => 'K2', 'default_name' => 'Kampus 2', 'uuid' => 'SIMBANA-NODE-002'],
+                    3 => ['code' => 'K3', 'default_name' => 'Kampus 3', 'uuid' => 'SIMBANA-NODE-003'],
+                    4 => ['code' => 'K4', 'default_name' => 'Kampus 4', 'uuid' => 'SIMBANA-NODE-004'],
+                    5 => ['code' => 'K5', 'default_name' => 'Kampus 5', 'uuid' => 'SIMBANA-NODE-005'],
                 ];
             @endphp
 
@@ -176,8 +176,8 @@
                 @php
                     $d = $devices->get($i - 1);
                     $meta = $campusMeta[$i];
-                    $nodeUuid = $d->uuid ?? $meta['uuid'];
-                    $nodeName = $d->device_name ?? $meta['default_name'];
+                    $nodeUuid = $meta['uuid'];
+                    $nodeName = $meta['default_name'];
                     // Default demo: status awal aktif/online untuk simulasi
                     $pga = '0.02 G';
                     $fireText = 'AMAN';
@@ -561,11 +561,11 @@
 <script>
     // 1. TOP-LEVEL DATA HOISTING (DEFAULT DEMO: SEMUA NODE ONLINE & NORMAL)
     var campusData = {
-        'SIMBANA-NODE-001': { name: 'SIMBANA Node Kampus 1 (Rektorat)', lat: -7.8105, lng: 112.0165, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Gedung Rektorat Kampus 1' },
-        'SIMBANA-NODE-002': { name: 'SIMBANA Node Kampus 2 (Teknik)', lat: -7.8150, lng: 112.0200, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Gedung Fakultas Teknik Kampus 2' },
-        'SIMBANA-NODE-003': { name: 'SIMBANA Node Kampus 3 (Perpustakaan)', lat: -7.8080, lng: 112.0120, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Gedung Perpustakaan Pusat' },
-        'SIMBANA-NODE-004': { name: 'SIMBANA Node Kampus 4 (Asrama)', lat: -7.8200, lng: 112.0250, is_online: true, quake: '0.01', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Gedung Asrama Mahasiswa' },
-        'SIMBANA-NODE-005': { name: 'SIMBANA Node Kampus 5 (FIK/Kesehatan)', lat: -7.8080, lng: 112.0210, is_online: true, quake: '0.01', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Gedung FIK Kampus 5' }
+        'SIMBANA-NODE-001': { name: 'Kampus 1', lat: -7.8105, lng: 112.0165, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Lokasi Kampus 1' },
+        'SIMBANA-NODE-002': { name: 'Kampus 2', lat: -7.8150, lng: 112.0200, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Lokasi Kampus 2' },
+        'SIMBANA-NODE-003': { name: 'Kampus 3', lat: -7.8080, lng: 112.0120, is_online: true, quake: '0.02', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Lokasi Kampus 3' },
+        'SIMBANA-NODE-004': { name: 'Kampus 4', lat: -7.8200, lng: 112.0250, is_online: true, quake: '0.01', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Lokasi Kampus 4' },
+        'SIMBANA-NODE-005': { name: 'Kampus 5', lat: -7.8080, lng: 112.0210, is_online: true, quake: '0.01', fire: 'AMAN', gas: 'NORMAL', flood: '0.0', desc: 'Lokasi Kampus 5' }
     };
     var selectedStationId = 'SIMBANA-NODE-001';
 
@@ -1044,7 +1044,7 @@
             selectStation('SIMBANA-NODE-001');
 
         } else if (type === 'quake') {
-            bannerDesc.textContent = 'Guncangan Gempa Bumi 0.92G melampaui ambang aman di Kampus 1 (Rektorat)!';
+            bannerDesc.textContent = 'Guncangan Gempa Bumi 0.92G melampaui ambang aman di Kampus 1!';
             banner.classList.remove('hidden');
 
             campusData['SIMBANA-NODE-001'].quake = '0.92';
@@ -1058,7 +1058,7 @@
             selectStation('SIMBANA-NODE-001');
 
         } else if (type === 'fire') {
-            bannerDesc.textContent = 'Kobaran Api Aktif terdeteksi oleh Flame Sensor di Kampus 3 (Teknik)!';
+            bannerDesc.textContent = 'Kobaran Api Aktif terdeteksi oleh Flame Sensor di Kampus 3!';
             banner.classList.remove('hidden');
 
             campusData['SIMBANA-NODE-003'].fire = 'TERBAKAR';
@@ -1072,7 +1072,7 @@
             selectStation('SIMBANA-NODE-003');
 
         } else if (type === 'gas') {
-            bannerDesc.textContent = 'Kebocoran Gas Pekat terdeteksi oleh Sensor MQ-2 di Kampus 2 (FKIP)!';
+            bannerDesc.textContent = 'Kebocoran Gas Pekat terdeteksi oleh Sensor MQ-2 di Kampus 2!';
             banner.classList.remove('hidden');
 
             campusData['SIMBANA-NODE-002'].gas = 'BOCOR';
@@ -1086,7 +1086,7 @@
             selectStation('SIMBANA-NODE-002');
 
         } else if (type === 'flood') {
-            bannerDesc.textContent = 'Ketinggian Genangan Air 3.4 cm (Banjir) terdeteksi di Kampus 5 (FIK/Kesehatan)!';
+            bannerDesc.textContent = 'Ketinggian Genangan Air 3.4 cm (Banjir) terdeteksi di Kampus 5!';
             banner.classList.remove('hidden');
 
             campusData['SIMBANA-NODE-005'].flood = '3.4';
