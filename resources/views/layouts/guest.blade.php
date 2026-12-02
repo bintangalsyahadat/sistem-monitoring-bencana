@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="SIMBANA - Sistem Informasi Monitoring Bencana Terpadu">
     <title>@yield('title', 'SIMBANA - Autentikasi')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('img/logo.svg') }}">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -63,9 +64,7 @@
         <!-- Brand Header -->
         <div class="flex flex-col items-center text-center">
             <a href="{{ route('landing') }}" class="inline-flex items-center space-x-2.5 group">
-                <div class="w-11 h-11 rounded-2xl bg-[#fed049] flex items-center justify-center shadow-sm group-hover:scale-105 transition">
-                    <i class="fa-solid fa-shapes text-slate-900 text-lg"></i>
-                </div>
+                <img src="{{ asset('img/logo.svg') }}" alt="Logo SIMBANA" class="w-11 h-11 rounded-2xl shadow-sm group-hover:scale-105 transition">
                 <div class="text-left">
                     <div class="flex items-center gap-1.5">
                         <span class="font-extrabold tracking-tight text-slate-800 text-lg">SIMBANA</span>

@@ -75,7 +75,7 @@
     <header class="sticky top-0 z-50 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
         <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8" aria-label="Navigasi utama">
             <a href="{{ route('landing') }}" class="flex shrink-0 items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-600" aria-label="SIMBANA, beranda">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fed049] text-sage-800"><i class="fa-solid fa-shapes text-lg"></i></span>
+                <img src="{{ asset('img/logo.svg') }}" alt="Logo SIMBANA" class="h-10 w-10 rounded-xl">
                 <span class="text-lg font-extrabold tracking-tight text-slate-900">SIMBANA</span>
             </a>
 
@@ -129,7 +129,7 @@
             <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <a href="{{ route('landing') }}" class="mb-3 inline-flex items-center gap-2.5 text-white">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fed049] text-sage-800"><i class="fa-solid fa-shapes"></i></span>
+                        <img src="{{ asset('img/logo.svg') }}" alt="Logo SIMBANA" class="h-9 w-9 rounded-xl">
                         <span class="text-lg font-extrabold">SIMBANA</span>
                     </a>
                     <p class="max-w-xs text-sm leading-6 text-slate-300/80">Platform pemantauan multirisiko berbasis IoT untuk membantu kampus dan gedung merespons potensi bencana lebih dini.</p>

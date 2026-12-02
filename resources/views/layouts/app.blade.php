@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SIMBANA - Pusat Komando Monitoring Bencana')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('img/logo.svg') }}">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -158,9 +159,7 @@
 
             <!-- Brand Logo -->
             <a href="{{ route('dashboard') }}" class="flex items-center space-x-2.5 cursor-pointer flex-shrink-0">
-                <div class="w-10 h-10 rounded-2xl bg-[#fed049] flex items-center justify-center shadow-sm">
-                    <i class="fa-solid fa-shapes text-slate-900 text-lg"></i>
-                </div>
+                <img src="{{ asset('img/logo.svg') }}" alt="Logo SIMBANA" class="w-10 h-10 rounded-2xl shadow-sm">
                 <div class="hidden sm:block">
                     <span class="font-extrabold tracking-tight text-slate-800 text-base">SIMBANA</span>
                     <span class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-sage-100 text-sage-700 font-bold ml-1">EWS</span>
@@ -227,9 +226,7 @@
                 <!-- Mobile Drawer Header + Close Button -->
                 <div class="lg:hidden flex items-center justify-between pb-3 mb-2 border-b border-white/15">
                     <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 rounded-xl bg-[#fed049] flex items-center justify-center shadow-sm">
-                            <i class="fa-solid fa-shapes text-slate-900 text-sm"></i>
-                        </div>
+                        <img src="{{ asset('img/logo.svg') }}" alt="Logo SIMBANA" class="w-8 h-8 rounded-xl shadow-sm">
                         <span class="font-extrabold text-white text-sm tracking-tight">SIMBANA</span>
                     </div>
                     <button type="button" onclick="toggleMobileSidebar(false)" class="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition" title="Tutup Menu">
