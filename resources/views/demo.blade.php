@@ -246,10 +246,10 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
 
         <!-- CARD 1 (3 COLS): GEMPA BUMI (MPU-6050 I2C) -->
-        <div class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
+        <div id="quakeCardContainer" class="md:col-span-1 lg:col-span-3 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full border border-transparent transition-all">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold">
+                    <div id="quakeIconBox" class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold transition-all">
                         <i class="fa-solid fa-house-crack"></i>
                     </div>
                     <div>
@@ -657,12 +657,18 @@
                     seismicChart.data.datasets[0].borderColor = '#94a3b8';
                     seismicChart.data.datasets[0].backgroundColor = 'rgba(148, 163, 184, 0.08)';
                 } else {
-                    var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.02;
+                    var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.00;
                     var val = Math.max(0.00, base + (Math.random() * 0.02 - 0.01));
                     data.shift();
                     data.push(val);
-                    seismicChart.data.datasets[0].borderColor = '#4e9381';
-                    seismicChart.data.datasets[0].backgroundColor = 'rgba(78, 147, 129, 0.12)';
+
+                    if (base >= 0.25) {
+                        seismicChart.data.datasets[0].borderColor = '#e11d48';
+                        seismicChart.data.datasets[0].backgroundColor = 'rgba(225, 29, 72, 0.20)';
+                    } else {
+                        seismicChart.data.datasets[0].borderColor = '#4e9381';
+                        seismicChart.data.datasets[0].backgroundColor = 'rgba(78, 147, 129, 0.12)';
+                    }
                 }
                 seismicChart.update('none');
             }, 1000);
@@ -720,13 +726,41 @@
 
             // Card 1: Gempa
             var quakePga = document.getElementById('quakePgaValue');
-            if (quakePga) quakePga.textContent = isOnline ? qText : '--';
             var quakeLabel = document.getElementById('quakeStatusLabel');
-            if (quakeLabel && info) quakeLabel.textContent = isOnline ? ('Sensor MPU aktif di ' + info.name) : ('Node terputus (' + info.name + ')');
             var quakeHealth = document.getElementById('quakeHealthBadge');
-            if (quakeHealth) {
-                quakeHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
+            var quakeCard = document.getElementById('quakeCardContainer');
+            var quakeIconBox = document.getElementById('quakeIconBox');
+
+            var qValFloat = parseFloat(qText) || 0.0;
+            var isQuakeDanger = isOnline && (qValFloat >= 0.25);
+
+            if (!isOnline) {
+                if (quakePga) { quakePga.textContent = '--'; quakePga.className = 'text-2xl font-black text-slate-400 font-mono'; }
+                if (quakeLabel && info) { quakeLabel.textContent = 'Node terputus (' + info.name + ')'; quakeLabel.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'OFFLINE';
+                    quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
+                if (quakeCard) quakeCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold';
+            } else if (isQuakeDanger) {
+                if (quakePga) { quakePga.textContent = qText; quakePga.className = 'text-2xl font-black text-rose-600 font-mono animate-pulse'; }
+                if (quakeLabel && info) { quakeLabel.textContent = '⚠️ Getaran gempa tinggi terdeteksi di ' + info.name; quakeLabel.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'BAHAYA';
+                    quakeHealth.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse';
+                }
+                if (quakeCard) quakeCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce';
+            } else {
+                if (quakePga) { quakePga.textContent = qText; quakePga.className = 'text-2xl font-black text-slate-800 font-mono'; }
+                if (quakeLabel && info) { quakeLabel.textContent = 'Sensor MPU aktif di ' + info.name; quakeLabel.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (quakeHealth) {
+                    quakeHealth.textContent = 'READY';
+                    quakeHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                }
+                if (quakeCard) quakeCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center text-sm font-bold';
             }
 
             // Card 2: Deteksi Api
@@ -738,18 +772,21 @@
             var fireIcon = document.getElementById('fireVisualIcon');
             var fireText = document.getElementById('fireVisualText');
 
-            if (fireHealth) {
-                fireHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
-            }
-
             if (!isOnline) {
+                if (fireHealth) {
+                    fireHealth.textContent = 'OFFLINE';
+                    fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
                 if (fireDesc && info) fireDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
                 if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-slate-300 text-xl transition-all';
                 if (fireText) { fireText.textContent = 'Sensor Offline'; fireText.className = 'text-xs font-bold text-slate-400'; }
             } else {
                 var isFireDanger = fText.includes('API') || fText.includes('TERBAKAR') || fText.includes('BAHAYA');
+                if (fireHealth) {
+                    fireHealth.textContent = isFireDanger ? 'BAHAYA' : 'READY';
+                    fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isFireDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                }
                 if (isFireDanger) {
                     if (fireDesc && info) fireDesc.textContent = 'Peringatan nyala api aktif di ' + info.name;
                     if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
@@ -772,18 +809,21 @@
             var gasIcon = document.getElementById('gasVisualIcon');
             var gasText = document.getElementById('gasVisualText');
 
-            if (gasHealth) {
-                gasHealth.textContent = isOnline ? 'READY' : 'OFFLINE';
-                gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isOnline ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400');
-            }
-
             if (!isOnline) {
+                if (gasHealth) {
+                    gasHealth.textContent = 'OFFLINE';
+                    gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
                 if (gasDesc && info) gasDesc.textContent = 'Menunggu data telemetri dari mikrokontroler...';
                 if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-slate-300 text-xl transition-all';
                 if (gasText) { gasText.textContent = 'Sensor Offline'; gasText.className = 'text-xs font-bold text-slate-400'; }
             } else {
                 var isGasDanger = gText.includes('BOCOR') || gText.includes('PEKAT') || gText.includes('HIGH') || gText.includes('BAHAYA');
+                if (gasHealth) {
+                    gasHealth.textContent = isGasDanger ? 'BAHAYA' : 'READY';
+                    gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isGasDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+                }
                 if (isGasDanger) {
                     if (gasDesc && info) gasDesc.textContent = 'Gas mudah terbakar / asap terdeteksi di ' + info.name;
                     if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 animate-pulse';
@@ -896,7 +936,7 @@
                     campusData[cId].gas = '--';
                     campusData[cId].flood = '--';
                 }
-                var qVal = document.getElementById('s' + i + 'QuakeVal'); if (qVal) qVal.textContent = '-- G';
+                var qVal = document.getElementById('s' + i + 'QuakeVal'); if (qVal) { qVal.textContent = '-- G'; qVal.className = 'font-bold text-slate-400 font-mono'; }
                 var fVal = document.getElementById('s' + i + 'FireVal'); if (fVal) { fVal.textContent = 'OFFLINE'; fVal.className = 'font-bold text-slate-400 font-mono'; }
                 var gVal = document.getElementById('s' + i + 'GasVal'); if (gVal) { gVal.textContent = 'OFFLINE'; gVal.className = 'font-bold text-slate-400 font-mono'; }
                 var wVal = document.getElementById('s' + i + 'WaterVal'); if (wVal) wVal.textContent = '-- cm';
@@ -937,7 +977,7 @@
                 campusData[cId].gas = 'NORMAL';
                 campusData[cId].flood = '0.0';
             }
-            var qVal = document.getElementById('s' + i + 'QuakeVal'); if (qVal) qVal.textContent = '0.02 G';
+            var qVal = document.getElementById('s' + i + 'QuakeVal'); if (qVal) { qVal.textContent = '0.02 G'; qVal.className = 'font-bold text-slate-700'; }
             var fVal = document.getElementById('s' + i + 'FireVal'); if (fVal) { fVal.textContent = 'AMAN'; fVal.className = 'font-bold text-emerald-600'; }
             var gVal = document.getElementById('s' + i + 'GasVal'); if (gVal) { gVal.textContent = 'NORMAL'; gVal.className = 'font-bold text-emerald-600'; }
             var wVal = document.getElementById('s' + i + 'WaterVal'); if (wVal) wVal.textContent = '0.0 cm';
@@ -971,7 +1011,7 @@
             var card1 = document.getElementById('cardStationNode1');
             if (card1) card1.classList.add('station-danger-alert');
             var qVal1 = document.getElementById('s1QuakeVal');
-            if (qVal1) qVal1.textContent = '0.92 G';
+            if (qVal1) { qVal1.textContent = '0.92 G'; qVal1.className = 'font-bold text-rose-600 animate-pulse'; }
 
             var pill = document.getElementById('activeStationAlertPill');
             if (pill) { pill.textContent = 'KAMPUS 1: BAHAYA GEMPA!'; pill.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold border border-rose-300 animate-pulse font-mono'; }
