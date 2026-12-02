@@ -318,10 +318,10 @@
         <div class="md:col-span-1 lg:col-span-3 flex flex-col gap-4 sm:gap-5 h-full">
 
             <!-- CARD 2: DETEKSI NYALA API (FLAME SENSOR DIGITAL DO) -->
-            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+            <div id="fireCardContainer" class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3 border border-transparent transition-all">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-2">
-                        <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
+                        <div id="fireIconBox" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold transition-all">
                             <i class="fa-solid fa-fire"></i>
                         </div>
                         <div>
@@ -345,10 +345,10 @@
             </div>
 
             <!-- CARD 3: DETEKSI KEBOCORAN GAS & ASAP (MQ-2 DIGITAL DO) -->
-            <div class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3">
+            <div id="gasCardContainer" class="flex-1 bg-white rounded-3xl p-5 soft-card-shadow flex flex-col justify-between space-y-3 border border-transparent transition-all">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center space-x-2">
-                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold">
+                        <div id="gasIconBox" class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold transition-all">
                             <i class="fa-solid fa-smog"></i>
                         </div>
                         <div>
@@ -374,10 +374,10 @@
         </div>
 
         <!-- CARD 4 (6 COLS - CARD PANJANG): KETINGGIAN AIR / BANJIR (WATER LEVEL ANALOG A0) -->
-        <div class="md:col-span-2 lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full">
+        <div id="waterCardContainer" class="md:col-span-2 lg:col-span-6 bg-white rounded-3xl p-5 sm:p-6 soft-card-shadow flex flex-col justify-between space-y-4 h-full border border-transparent transition-all">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base font-bold">
+                    <div id="waterIconBox" class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base font-bold transition-all">
                         <i class="fa-solid fa-water"></i>
                     </div>
                     <div>
@@ -385,8 +385,7 @@
                         <span class="text-[10px] font-mono text-slate-400">Water Depth (ADC A0)</span>
                     </div>
                 </div>
-                <!-- Badge OFFLINE global hanya tampil jika SEMUA node offline atau kosong -->
-                <span id="waterHealthBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full {{ $onlineDevices > 0 ? 'hidden' : '' }} bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
+                <span id="waterHealthBadge" class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-400 font-bold">{{ $totalDevices === 0 ? 'NO DEVICE' : 'OFFLINE' }}</span>
             </div>
 
             <!-- Tabung Silinder Vertikal Dinamis per Node Terdaftar (Lega, Informatif & Scrollable) -->
@@ -761,19 +760,23 @@
             // Card 2: Deteksi Api
             var isFireActive = isOnline && (info ? info.fire_ok !== false : true) && fText !== 'OFFLINE';
             var fireDisp = document.getElementById('fireStatusDisplay');
-            if (fireDisp) fireDisp.textContent = isFireActive ? fText : 'OFFLINE';
             var fireDesc = document.getElementById('fireDesc');
             var fireHealth = document.getElementById('fireHealthBadge');
+            var fireCard = document.getElementById('fireCardContainer');
+            var fireIconBox = document.getElementById('fireIconBox');
             var fireWrapper = document.getElementById('fireVisualWrapper');
             var fireIcon = document.getElementById('fireVisualIcon');
             var fireText = document.getElementById('fireVisualText');
 
             if (!isOnline || !isFireActive) {
+                if (fireDisp) { fireDisp.textContent = 'OFFLINE'; fireDisp.className = 'text-lg font-black text-slate-400 font-mono block leading-none'; }
                 if (fireHealth) {
                     fireHealth.textContent = 'OFFLINE';
                     fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
                 }
-                if (fireDesc && info) fireDesc.textContent = isOnline ? 'Modul sensor api belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...';
+                if (fireCard) fireCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (fireIconBox) fireIconBox.className = 'w-8 h-8 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold transition-all';
+                if (fireDesc && info) { fireDesc.textContent = isOnline ? 'Modul sensor api belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...'; fireDesc.className = 'text-[10px] text-slate-400 mt-1'; }
                 if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-slate-300 text-xl transition-all';
                 if (fireText) { fireText.textContent = 'Sensor Offline'; fireText.className = 'text-xs font-bold text-slate-400'; }
@@ -784,12 +787,18 @@
                     fireHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isFireDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
                 }
                 if (isFireDanger) {
-                    if (fireDesc && info) fireDesc.textContent = 'Peringatan nyala api aktif di ' + info.name;
+                    if (fireDisp) { fireDisp.textContent = fText; fireDisp.className = 'text-lg font-black text-rose-600 font-mono block leading-none animate-pulse'; }
+                    if (fireCard) fireCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
+                    if (fireIconBox) fireIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce transition-all';
+                    if (fireDesc && info) { fireDesc.textContent = '⚠️ Peringatan nyala api aktif di ' + info.name; fireDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
                     if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
                     if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-rose-600 text-xl transition-all animate-bounce';
                     if (fireText) { fireText.textContent = 'TERBAKAR / API'; fireText.className = 'text-xs font-bold text-rose-600'; }
                 } else {
-                    if (fireDesc && info) fireDesc.textContent = 'Pantauan inframerah aman di ' + info.name;
+                    if (fireDisp) { fireDisp.textContent = fText; fireDisp.className = 'text-lg font-black text-slate-800 font-mono block leading-none'; }
+                    if (fireCard) fireCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                    if (fireIconBox) fireIconBox.className = 'w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold transition-all';
+                    if (fireDesc && info) { fireDesc.textContent = 'Pantauan inframerah aman di ' + info.name; fireDesc.className = 'text-[10px] text-slate-400 mt-1'; }
                     if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-100';
                     if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-emerald-500 text-xl transition-all';
                     if (fireText) { fireText.textContent = 'Kondisi Aman'; fireText.className = 'text-xs font-bold text-emerald-700'; }
@@ -799,19 +808,23 @@
             // Card 3: Deteksi Gas & Asap (MQ-2 DO)
             var isGasActive = isOnline && (info ? info.gas_ok !== false : true) && gText !== 'OFFLINE' && gText !== '--';
             var gasDisp = document.getElementById('gasStatusDisplay');
-            if (gasDisp) gasDisp.textContent = isGasActive ? (gText.includes('BOCOR') ? 'PEKAT' : 'NORMAL') : 'OFFLINE';
             var gasDesc = document.getElementById('gasDesc');
             var gasHealth = document.getElementById('gasHealthBadge');
+            var gasCard = document.getElementById('gasCardContainer');
+            var gasIconBox = document.getElementById('gasIconBox');
             var gasWrapper = document.getElementById('gasVisualWrapper');
             var gasIcon = document.getElementById('gasVisualIcon');
             var gasText = document.getElementById('gasVisualText');
 
             if (!isOnline || !isGasActive) {
+                if (gasDisp) { gasDisp.textContent = 'OFFLINE'; gasDisp.className = 'text-lg font-black text-slate-400 font-mono block leading-none'; }
                 if (gasHealth) {
                     gasHealth.textContent = 'OFFLINE';
                     gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
                 }
-                if (gasDesc && info) gasDesc.textContent = isOnline ? 'Modul sensor MQ-2 belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...';
+                if (gasCard) gasCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (gasIconBox) gasIconBox.className = 'w-8 h-8 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold transition-all';
+                if (gasDesc && info) { gasDesc.textContent = isOnline ? 'Modul sensor MQ-2 belum terhubung ke node ini' : 'Menunggu data telemetri dari mikrokontroler...'; gasDesc.className = 'text-[10px] text-slate-400 mt-1'; }
                 if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-100';
                 if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-slate-300 text-xl transition-all';
                 if (gasText) { gasText.textContent = 'Sensor Offline'; gasText.className = 'text-xs font-bold text-slate-400'; }
@@ -822,12 +835,18 @@
                     gasHealth.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full font-bold ' + (isGasDanger ? 'bg-rose-100 text-rose-700 border border-rose-300 animate-pulse' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
                 }
                 if (isGasDanger) {
-                    if (gasDesc && info) gasDesc.textContent = 'Gas mudah terbakar / asap terdeteksi di ' + info.name;
-                    if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 animate-pulse';
-                    if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-amber-600 text-xl transition-all animate-bounce';
-                    if (gasText) { gasText.textContent = 'GAS BOCOR / PEKAT'; gasText.className = 'text-xs font-bold text-amber-700'; }
+                    if (gasDisp) { gasDisp.textContent = 'PEKAT'; gasDisp.className = 'text-lg font-black text-rose-600 font-mono block leading-none animate-pulse'; }
+                    if (gasCard) gasCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
+                    if (gasIconBox) gasIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce transition-all';
+                    if (gasDesc && info) { gasDesc.textContent = '⚠️ Gas mudah terbakar / asap terdeteksi di ' + info.name; gasDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
+                    if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
+                    if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-rose-600 text-xl transition-all animate-bounce';
+                    if (gasText) { gasText.textContent = 'GAS BOCOR / PEKAT'; gasText.className = 'text-xs font-bold text-rose-600'; }
                 } else {
-                    if (gasDesc && info) gasDesc.textContent = 'Kadar udara normal di ' + info.name;
+                    if (gasDisp) { gasDisp.textContent = 'NORMAL'; gasDisp.className = 'text-lg font-black text-slate-800 font-mono block leading-none'; }
+                    if (gasCard) gasCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                    if (gasIconBox) gasIconBox.className = 'w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm font-bold transition-all';
+                    if (gasDesc && info) { gasDesc.textContent = 'Kadar udara normal di ' + info.name; gasDesc.className = 'text-[10px] text-slate-400 mt-1'; }
                     if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-100';
                     if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-emerald-500 text-xl transition-all';
                     if (gasText) { gasText.textContent = 'Udara Aman'; gasText.className = 'text-xs font-bold text-emerald-700'; }
@@ -837,11 +856,41 @@
             // Card 4: Selected Station Water Depth Text
             var isWaterActive = isOnline && (info ? info.water_ok !== false : true) && wText !== 'OFFLINE' && wText !== '--';
             var waterDisp = document.getElementById('floodDepthValue');
-            if (waterDisp) waterDisp.textContent = isWaterActive ? wText : '--';
             var floodDesc = document.getElementById('floodDesc');
+            var waterBadge = document.getElementById('waterHealthBadge');
+            var waterCard = document.getElementById('waterCardContainer');
+            var waterIconBox = document.getElementById('waterIconBox');
 
-            if (floodDesc && info) {
-                floodDesc.textContent = isWaterActive ? ('Sensor genangan air aktif di ' + info.name) : (isOnline ? ('Modul sensor air belum terhubung di ' + info.name) : ('Node terputus (' + info.name + ')'));
+            var wValFloat = parseFloat(wText) || 0.0;
+            var isWaterDanger = isWaterActive && (wValFloat >= 2.5);
+
+            if (!isWaterActive) {
+                if (waterDisp) { waterDisp.textContent = '--'; waterDisp.className = 'text-2xl font-black text-slate-400 font-mono'; }
+                if (floodDesc && info) { floodDesc.textContent = isOnline ? ('Modul sensor air belum terhubung di ' + info.name) : ('Node terputus (' + info.name + ')'); floodDesc.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (waterBadge) {
+                    waterBadge.textContent = 'OFFLINE';
+                    waterBadge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                }
+                if (waterCard) waterCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (waterIconBox) waterIconBox.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-base font-bold transition-all';
+            } else if (isWaterDanger) {
+                if (waterDisp) { waterDisp.textContent = wText; waterDisp.className = 'text-2xl font-black text-rose-600 font-mono animate-pulse'; }
+                if (floodDesc && info) { floodDesc.textContent = '⚠️ Peringatan banjir / luapan air di ' + info.name; floodDesc.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
+                if (waterBadge) {
+                    waterBadge.textContent = 'BAHAYA';
+                    waterBadge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse';
+                }
+                if (waterCard) waterCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (waterIconBox) waterIconBox.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-base font-bold animate-bounce transition-all';
+            } else {
+                if (waterDisp) { waterDisp.textContent = wText; waterDisp.className = 'text-2xl font-black text-slate-800 font-mono'; }
+                if (floodDesc && info) { floodDesc.textContent = 'Sensor genangan air aktif di ' + info.name; floodDesc.className = 'text-[11px] text-slate-400 mt-1'; }
+                if (waterBadge) {
+                    waterBadge.textContent = 'READY';
+                    waterBadge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                }
+                if (waterCard) waterCard.classList.remove('border-rose-400', 'ring-2', 'ring-rose-200');
+                if (waterIconBox) waterIconBox.className = 'w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-base font-bold transition-all';
             }
 
             // Map Pan
@@ -916,18 +965,11 @@
             }
         });
 
-        // Badge OFFLINE di header Card 4 hanya muncul jika SEMUA node offline atau kosong
+        // Badge NO DEVICE jika 0 perangkat; selain itu READY/BAHAYA/OFFLINE dikelola oleh selectStation()
         var waterBadge = document.getElementById('waterHealthBadge');
-        if (waterBadge) {
-            if (keys.length === 0) {
-                waterBadge.classList.remove('hidden');
-                waterBadge.textContent = 'NO DEVICE';
-            } else if (anyOnline) {
-                waterBadge.classList.add('hidden');
-            } else {
-                waterBadge.classList.remove('hidden');
-                waterBadge.textContent = 'OFFLINE';
-            }
+        if (waterBadge && keys.length === 0) {
+            waterBadge.classList.remove('hidden');
+            waterBadge.textContent = 'NO DEVICE';
         }
     }
 
