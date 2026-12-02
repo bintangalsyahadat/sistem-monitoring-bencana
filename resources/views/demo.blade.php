@@ -744,7 +744,7 @@
                 if (quakeIconBox) quakeIconBox.className = 'w-8 h-8 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-sm font-bold';
             } else if (isQuakeDanger) {
                 if (quakePga) { quakePga.textContent = qText; quakePga.className = 'text-2xl font-black text-rose-600 font-mono animate-pulse'; }
-                if (quakeLabel && info) { quakeLabel.textContent = '⚠️ Getaran gempa tinggi terdeteksi di ' + info.name; quakeLabel.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
+                if (quakeLabel && info) { quakeLabel.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Getaran gempa tinggi terdeteksi di ' + info.name; quakeLabel.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
                 if (quakeHealth) {
                     quakeHealth.textContent = 'BAHAYA';
                     quakeHealth.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse';
@@ -794,7 +794,7 @@
                     if (fireDisp) { fireDisp.textContent = fText; fireDisp.className = 'text-lg font-black text-rose-600 font-mono block leading-none animate-pulse'; }
                     if (fireCard) fireCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
                     if (fireIconBox) fireIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce transition-all';
-                    if (fireDesc && info) { fireDesc.textContent = '⚠️ Peringatan nyala api aktif di ' + info.name; fireDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
+                    if (fireDesc && info) { fireDesc.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Peringatan nyala api aktif di ' + info.name; fireDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
                     if (fireWrapper) fireWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
                     if (fireIcon) fireIcon.className = 'fa-solid fa-fire text-rose-600 text-xl transition-all animate-bounce';
                     if (fireText) { fireText.textContent = 'TERBAKAR / API'; fireText.className = 'text-xs font-bold text-rose-600'; }
@@ -841,7 +841,7 @@
                     if (gasDisp) { gasDisp.textContent = 'PEKAT'; gasDisp.className = 'text-lg font-black text-rose-600 font-mono block leading-none animate-pulse'; }
                     if (gasCard) gasCard.classList.add('border-rose-400', 'ring-2', 'ring-rose-200');
                     if (gasIconBox) gasIconBox.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold animate-bounce transition-all';
-                    if (gasDesc && info) { gasDesc.textContent = '⚠️ Gas mudah terbakar / asap terdeteksi di ' + info.name; gasDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
+                    if (gasDesc && info) { gasDesc.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Gas mudah terbakar / asap terdeteksi di ' + info.name; gasDesc.className = 'text-[10px] text-rose-600 font-bold mt-1'; }
                     if (gasWrapper) gasWrapper.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 animate-pulse';
                     if (gasIcon) gasIcon.className = 'fa-solid fa-smog text-rose-600 text-xl transition-all animate-bounce';
                     if (gasText) { gasText.textContent = 'GAS BOCOR / PEKAT'; gasText.className = 'text-xs font-bold text-rose-600'; }
@@ -877,7 +877,7 @@
                 if (waterIconBox) waterIconBox.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-base font-bold transition-all';
             } else if (isWaterDanger) {
                 if (waterDisp) { waterDisp.textContent = wText; waterDisp.className = 'text-2xl font-black text-rose-600 font-mono animate-pulse'; }
-                if (floodDesc && info) { floodDesc.textContent = '⚠️ Peringatan banjir / luapan air di ' + info.name; floodDesc.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
+                if (floodDesc && info) { floodDesc.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>Peringatan banjir / luapan air di ' + info.name; floodDesc.className = 'text-[11px] text-rose-600 font-bold mt-1'; }
                 if (waterBadge) {
                     waterBadge.textContent = 'BAHAYA';
                     waterBadge.className = 'text-[10px] font-mono px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse';
