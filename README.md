@@ -1,7 +1,8 @@
 # 🛡️ SIMBANA - Sistem Informasi Monitoring Bencana Terpadu
 
 > **Platform Early Warning System (EWS) Berbasis IoT & Web Dashboard Real-Time**  
-> Monitoring 4 Potensi Bahaya (Gempa, Api, Gas, Banjir) dengan NodeMCU ESP8266 & Laravel 12.
+> Monitoring 4 Potensi Bahaya (Gempa, Api, Gas, Banjir) dengan NodeMCU ESP8266 & Laravel 12.  
+> 📖 **Manual Book:** [Buka Panduan Pengguna (Google Docs)](https://docs.google.com/document/d/1uAaZF2TFAp0gClquEyMuqzjVA_ndVS5dMGLOGxRv1FU/edit?usp=sharing)
 
 ---
 
@@ -116,6 +117,12 @@ Akses aplikasi melalui browser di `http://localhost:8000`.
 
 ## 👥 Tim Pengembang & Kontributor
 Proyek ini dikembangkan sebagai bagian dari **Capstone Project Program Studi Sistem Informasi**.
+
+---
+
+## 📖 Dokumentasi & Manual Book
+Panduan lengkap penggunaan sistem (mulai dari skema wiring komponen, instalasi firmware ESP8266, konfigurasi Wi-Fi, hingga panduan penggunaan web dashboard & mode demo) tersedia pada dokumen Manual Book resmi berikut:
+- **Manual Book SIMBANA (Google Docs):** [Buka Dokumen Manual Book](https://docs.google.com/document/d/1uAaZF2TFAp0gClquEyMuqzjVA_ndVS5dMGLOGxRv1FU/edit?usp=sharing)
 
 ---
 
