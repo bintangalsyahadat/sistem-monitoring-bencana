@@ -29,15 +29,21 @@ inline bool probeApiHardware() {
 
 /**
  * Membaca status nyala api dari Flame Sensor (Active LOW saat api terdeteksi).
- * Status kesehatan sensor (sensor_flame_ok) dideteksi secara dinamis tiap loop.
+ * Status kesehatan sensor (sensor_flame_ok) dideteksi secara dinamis tiap loop:
+ * - Jika DO == LOW dengan INPUT_PULLUP, pasti ada modul aktif yang menarik pin ke LOW (Api terdeteksi + ONLINE).
+ * - Jika DO == HIGH, lakukan probe untuk membedakan modul terpasang (pull-up 10k) vs pin kosong.
  */
 inline bool readApi(SensorData& data) {
-  data.sensor_flame_ok = probeApiHardware();
-  if (!data.sensor_flame_ok) {
-    return false; // Sensor tidak terpasang atau kabel lepas
-  }
+  pinMode(PIN_FLAME, INPUT_PULLUP);
   int flameState = digitalRead(PIN_FLAME);
-  return (flameState == LOW);
+
+  if (flameState == LOW) {
+    data.sensor_flame_ok = true;
+    return true; // Nyala api terdeteksi!
+  }
+
+  data.sensor_flame_ok = probeApiHardware();
+  return false;
 }
 
 #endif

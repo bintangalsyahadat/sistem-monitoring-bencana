@@ -27,15 +27,21 @@ inline bool probeGasHardware() {
 
 /**
  * Membaca status kebocoran gas/asap dari pin komparator DO modul MQ-2.
- * Status kesehatan sensor (sensor_mq2_ok) dideteksi secara dinamis tiap loop.
+ * Status kesehatan sensor (sensor_mq2_ok) dideteksi secara dinamis tiap loop:
+ * - Jika DO == LOW dengan INPUT_PULLUP, pasti ada modul aktif yang menarik pin ke LOW (Gas terdeteksi + ONLINE).
+ * - Jika DO == HIGH, lakukan probe untuk membedakan modul terpasang (pull-up 10k) vs pin kosong.
  */
 inline bool readGasDetected(SensorData& data) {
-  data.sensor_mq2_ok = probeGasHardware();
-  if (!data.sensor_mq2_ok) {
-    return false; // Sensor tidak terpasang atau kabel lepas
-  }
+  pinMode(PIN_GAS_DO, INPUT_PULLUP);
   int gasState = digitalRead(PIN_GAS_DO);
-  return (gasState == LOW);
+
+  if (gasState == LOW) {
+    data.sensor_mq2_ok = true;
+    return true; // Kebocoran gas/asap terdeteksi!
+  }
+
+  data.sensor_mq2_ok = probeGasHardware();
+  return false;
 }
 
 #endif
