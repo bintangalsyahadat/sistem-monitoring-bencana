@@ -32,7 +32,8 @@
 SensorData currentData;
 unsigned long lastTelemetryTime = 0;
 
-// Objek HTTP persistent dengan Connection Keep-Alive (Mengurangi lag TLS)
+// Objek HTTP persistent dengan Connection Keep-Alive (Mendukung HTTPS produksi & HTTP lokal)
+WiFiClient plainClient;
 WiFiClientSecure secureClient;
 HTTPClient http;
 bool secureClientConfigured = false;
@@ -49,17 +50,20 @@ void sendTelemetryToServer() {
   }
 
   String endpoint = String(BACKEND_BASE_URL) + "/devices/" + String(DEVICE_UUID) + "/data";
+  bool isHttps = endpoint.startsWith("https://");
 
-  if (!secureClientConfigured) {
+  if (isHttps && !secureClientConfigured) {
     secureClient.setInsecure();
     secureClient.setBufferSizes(1024, 512); // PENTING: Mencegah out-of-memory TLS di ESP8266
     secureClientConfigured = true;
   }
 
   if (!httpConnected) {
-    http.setReuse(true); // Aktifkan HTTP Keep-Alive untuk reuse koneksi TLS
+    http.setReuse(true); // Aktifkan HTTP Keep-Alive untuk reuse koneksi
     http.setTimeout(3500);
-    httpConnected = http.begin(secureClient, endpoint);
+    httpConnected = isHttps
+      ? http.begin(secureClient, endpoint)
+      : http.begin(plainClient, endpoint);
   }
 
   if (httpConnected) {
