@@ -28,6 +28,7 @@
 #include "sensor_gas.h"
 #include "sensor_banjir.h"
 #include "alarm_local.h"
+#include "display_oled.h"
 
 SensorData currentData;
 unsigned long lastTelemetryTime = 0;
@@ -116,6 +117,7 @@ void setup() {
   initApiSensor();
   initGasSensor();
   initAlarm();
+  initOLED();
   currentData.sensor_mpu_ok = initMPU6050();
 
   // --------------------------------------------------------------------------
@@ -136,6 +138,7 @@ void setup() {
 
   WiFiManager wm;
   Serial.println("[WIFI] Memulai koneksi Wi-Fi...");
+  showOledWifiSetup();
 
   if (!wm.autoConnect("SIMBANA-SETUP-AP")) {
     Serial.println("[WIFI] Gagal terhubung dan timeout. Me-restart ESP8266...");
@@ -174,6 +177,9 @@ void loop() {
 
   // 2. Evaluasi Alarm Lokal Mandiri (Buzzer D6 & LED D4)
   evaluateLocalAlarm(currentData);
+
+  // 2b. Perbarui Tampilan OLED Lokal (128x32 I2C)
+  updateOLED(currentData);
 
   // 3. Transmisi Data Berkala ke Server Laravel
   unsigned long currentMillis = millis();

@@ -17,10 +17,13 @@ const char* BACKEND_BASE_URL = "https://simbana.munn.web.id/api/v1";
 // ============================================================================
 // 2. PEMETAAN PIN HARDWARE RESMI (NodeMCU ESP8266)
 // ============================================================================
-// MPU-6050 (I2C) -> SCL: D1 (GPIO5), SDA: D2 (GPIO4)
+// MPU-6050 & OLED 0.91" 128x32 (I2C Bus) -> SCL: D1 (GPIO5), SDA: D2 (GPIO4)
 #define PIN_I2C_SCL     D1
 #define PIN_I2C_SDA     D2
-const uint8_t MPU_ADDR = 0x68;
+const uint8_t MPU_ADDR  = 0x68;
+#define OLED_ADDR       0x3C
+#define OLED_WIDTH      128
+#define OLED_HEIGHT     32
 
 #define PIN_FLAME       D5   // Flame Sensor 3-pin DO (Active LOW)
 #define PIN_GAS_DO      D7   // MQ-2 Gas Sensor DO (Active LOW, VCC ke VIN 5V)
@@ -31,7 +34,7 @@ const uint8_t MPU_ADDR = 0x68;
 // ============================================================================
 // 3. AMBANG BATAS (THRESHOLDS) & KALIBRASI SENSOR
 // ============================================================================
-const float THRESHOLD_GEMPA_G_FORCE = 0.25; // Ambang batas getaran responsif (G-Force)
+const float THRESHOLD_GEMPA_G_FORCE = 0.031; // Ambang batas getaran responsif (G-Force)
 const float THRESHOLD_BANJIR_CM     = 2.50; // Batas bahaya ketinggian air (cm)
 
 // Kalibrasi ADC Water Level (0 - 1023) -> 0.0 s/d 4.0 cm
