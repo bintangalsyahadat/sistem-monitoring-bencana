@@ -628,7 +628,7 @@
                     plugins: { legend: { display: false } },
                     scales: {
                         x: { display: false },
-                        y: { display: false, min: 0, max: 1.0 }
+                        y: { display: false, min: 0, suggestedMax: 0.1 }
                     }
                 }
             });
@@ -647,11 +647,11 @@
                     seismicChart.data.datasets[0].backgroundColor = 'rgba(148, 163, 184, 0.08)';
                 } else {
                     var base = parseFloat(document.getElementById('quakePgaValue').textContent) || 0.00;
-                    var val = Math.max(0.00, base + (Math.random() * 0.02 - 0.01));
+                    var val = Math.max(0.00, base + (Math.random() * 0.006 - 0.003));
                     data.shift();
                     data.push(val);
 
-                    var isQuakeDanger = (base >= 0.25) || (info && (info.quake_status === 'DANGER' || info.quake_danger));
+                    var isQuakeDanger = (base >= 0.031) || (info && (info.quake_status === 'DANGER' || info.quake_danger));
                     if (isQuakeDanger) {
                         seismicChart.data.datasets[0].borderColor = '#e11d48';
                         seismicChart.data.datasets[0].backgroundColor = 'rgba(225, 29, 72, 0.20)';
@@ -726,7 +726,7 @@
             var quakeIconBox = document.getElementById('quakeIconBox');
 
             var qValFloat = parseFloat(qText) || 0.0;
-            var isQuakeDanger = isOnline && (qValFloat >= 0.25 || (info && (info.quake_status === 'DANGER' || info.quake_danger)));
+            var isQuakeDanger = isOnline && (qValFloat >= 0.031 || (info && (info.quake_status === 'DANGER' || info.quake_danger)));
 
             if (!isOnline) {
                 if (quakePga) { quakePga.textContent = '--'; quakePga.className = 'text-2xl font-black text-slate-400 font-mono'; }
@@ -1005,9 +1005,9 @@
                     if (campusData[uuid]) {
                         campusData[uuid].is_online = isOnline;
                         if (isOnline && t) {
-                            campusData[uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(2) : '0.00';
+                            campusData[uuid].quake = (t.gempa_g_force !== undefined) ? t.gempa_g_force.toFixed(3) : '0.000';
                             campusData[uuid].quake_status = t.gempa_status;
-                            campusData[uuid].quake_danger = (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.25);
+                            campusData[uuid].quake_danger = (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.031);
                             campusData[uuid].fire_ok = (t.sensor_flame_ok !== false);
                             campusData[uuid].gas_ok = (t.sensor_mq2_ok !== false);
                             campusData[uuid].water_ok = (t.sensor_flood_ok !== false);
@@ -1029,8 +1029,8 @@
                     // Update DOM Node Elements by UUID
                     var qVal = document.getElementById('sQuakeVal-' + uuid);
                     if (qVal) {
-                        var isQuakeDanger = isOnline && t && (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.25);
-                        qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(2) : '0.00') + ' G' : '-- G';
+                        var isQuakeDanger = isOnline && t && (t.gempa_status === 'DANGER' || t.gempa_g_force >= 0.031);
+                        qVal.textContent = isOnline && t ? (t.gempa_g_force !== undefined ? t.gempa_g_force.toFixed(3) : '0.000') + ' G' : '-- G';
                         qVal.className = 'font-bold ' + (isQuakeDanger ? 'text-rose-600 animate-pulse' : (isOnline ? 'text-slate-700' : 'text-slate-400'));
                     }
 

@@ -111,11 +111,9 @@ class DeviceDataController extends Controller
         }
 
         // 3. Evaluasi Ambang Batas (Thresholding Rules)
-        // a. Gempa (MPU-6050 Accelerometer): SAFE (< 0.25g), WARNING (0.25 - 0.70g), DANGER (>= 0.70g)
-        if ($vibration >= 0.70) {
+        // a. Gempa (MPU-6050 Accelerometer): SAFE (< 0.031g), DANGER (>= 0.031g)
+        if ($vibration >= 0.031) {
             $gempaStatus = 'DANGER';
-        } elseif ($vibration >= 0.25) {
-            $gempaStatus = 'WARNING';
         } else {
             $gempaStatus = 'SAFE';
         }
