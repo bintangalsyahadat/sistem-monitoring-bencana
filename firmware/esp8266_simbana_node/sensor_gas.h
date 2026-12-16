@@ -5,31 +5,43 @@
 
 /**
  * Inisialisasi pin digital MQ-2 Gas Sensor (DO -> D7, VCC -> VIN 5V).
- * DO aktif LOW: LOW = gas/asap terdeteksi, HIGH = bersih.
  */
 inline void initGasSensor() {
   pinMode(PIN_GAS_DO, INPUT_PULLUP);
 }
 
 /**
- * Membaca status gas/asap dari pin komparator DO modul MQ-2.
- *
- * Jangan memakai DO sebagai "probe keberadaan sensor": DO berubah sesuai
- * konsentrasi gas (LOW saat gas), sehingga probe akan salah menyimpulkan
- * sensor lepas saat gas ada. Kabel terputus tidak bisa dipastikan dari DO
- * saja; sensor diasumsikan terpasang setelah inisialisasi.
+ * Probe fisik dinamis: Mengetes apakah modul MQ-2 terpasang.
+ * Komparator modul MQ-2 memiliki pull-up resistor pada pin DO.
+ */
+inline bool probeGasHardware() {
+  pinMode(PIN_GAS_DO, OUTPUT);
+  digitalWrite(PIN_GAS_DO, LOW);
+  delayMicroseconds(20);
+  pinMode(PIN_GAS_DO, INPUT);
+  delayMicroseconds(50);
+  int probeState = digitalRead(PIN_GAS_DO);
+  pinMode(PIN_GAS_DO, INPUT_PULLUP); // Kembalikan ke mode normal
+  return (probeState == HIGH);
+}
+
+/**
+ * Membaca status kebocoran gas/asap dari pin komparator DO modul MQ-2.
+ * Status kesehatan sensor (sensor_mq2_ok) dideteksi secara dinamis tiap loop:
+ * - Jika DO == LOW dengan INPUT_PULLUP, pasti ada modul aktif yang menarik pin ke LOW (Gas terdeteksi + ONLINE).
+ * - Jika DO == HIGH, lakukan probe untuk membedakan modul terpasang (pull-up 10k) vs pin kosong.
  */
 inline bool readGasDetected(SensorData& data) {
+  pinMode(PIN_GAS_DO, INPUT_PULLUP);
   int gasState = digitalRead(PIN_GAS_DO);
 
-  // Sensor diasumsikan terpasang. DO tidak bisa membedakan "sensor lepas"
-  // dari "sensor bersih" (keduanya bisa terbaca HIGH), jadi jangan set false
-  // hanya karena DO HIGH.
-  data.sensor_mq2_ok = true;
+  if (gasState == LOW) {
+    data.sensor_mq2_ok = true;
+    return true; // Kebocoran gas/asap terdeteksi!
+  }
 
-  // Jika modul MQ-2 Anda aktif HIGH (asap -> HIGH, bersih -> LOW),
-  // ubah kondisi ini menjadi: return (gasState == HIGH);
-  return (gasState == LOW);
+  data.sensor_mq2_ok = probeGasHardware();
+  return false;
 }
 
 #endif
